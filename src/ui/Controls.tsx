@@ -6,6 +6,8 @@ import type { GameMap } from '../engine/maps';
 import { getMap } from '../engine/setup';
 import { computeTurnScore, getScores, totalScore } from '../engine/scoring';
 import type { Action, GameState, Phase } from '../engine/types';
+import { previousPhase } from '../engine/undo';
+import type { Trail } from '../engine/undo';
 import { Icon } from './art/Icon';
 import { ComboPicker, MimePicker } from './Draft';
 import { PLAYER_COLORS, regionLabel } from './glyphs';
@@ -54,6 +56,52 @@ function Prompt({ title, children }: { title: string; children?: ReactNode }): J
   );
 }
 
+const BACK_LABEL: Partial<Record<Phase, string>> = {
+  pickCombo: 'Back to races',
+  mimeSwap: 'Back to power swap',
+  volcanoPlace: 'Move the Volcano',
+  startTurn: 'Back to Prepare',
+  conquest: 'Back to Conquer',
+  balrogPlace: 'Move the Balrog',
+  redeploy: 'Back to Redeploy',
+  declineRedeploy: 'Back to Redeploy',
+};
+
+/** Take back the last move, or everything since the previous phase. */
+export function BackButtons({
+  state,
+  trail,
+  goBack,
+}: {
+  state: GameState;
+  trail: Trail;
+  goBack: (index: number) => void;
+}): JSX.Element | null {
+  const last = trail.states.length - 1;
+  if (last < 0) {
+    return trail.sealed ? (
+      <span className="sealed" data-testid="sealed">
+        A die roll or discovery can’t be undone.
+      </span>
+    ) : null;
+  }
+  const phase = previousPhase(trail, state);
+  return (
+    <>
+      {phase && (
+        <button data-testid="back-phase" onClick={() => goBack(phase.index)}>
+          {BACK_LABEL[phase.phase] ?? 'Go back'}
+        </button>
+      )}
+      {phase?.index !== last && (
+        <button data-testid="undo" onClick={() => goBack(last)}>
+          Undo
+        </button>
+      )}
+    </>
+  );
+}
+
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 export function HumanControls({
@@ -63,6 +111,7 @@ export function HumanControls({
   human,
   setMode,
   doAction,
+  back,
   askDecline,
   showHelp,
   onPoint,
@@ -73,6 +122,8 @@ export function HumanControls({
   human: number;
   setMode: (m: RegionMode) => void;
   doAction: (a: Action) => void;
+  /** The buttons that take moves back. */
+  back: JSX.Element;
   askDecline: () => void;
   showHelp: (h: HelpKind) => void;
   onPoint: (region: number | null) => void;
@@ -94,7 +145,7 @@ export function HumanControls({
     );
   }
   if (state.phase === 'mimeSwap') {
-    return <MimePicker state={state} legal={legal} doAction={doAction} color={color} />;
+    return <MimePicker state={state} legal={legal} doAction={doAction} back={back} color={color} />;
   }
 
   const active = me?.active;
@@ -253,7 +304,10 @@ export function HumanControls({
         <Steps phase={state.phase} />
         {prompt}
       </div>
-      {buttons && <div className="buttons">{buttons}</div>}
+      <div className="buttons">
+        {mode.kind === 'none' && back}
+        {buttons}
+      </div>
       {below}
     </div>
   );

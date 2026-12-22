@@ -229,6 +229,16 @@ input::placeholder {
   flex: 1;
   padding-inline: 4px;
 }
+/* "Random" drops to its own row where six choices would get too small to tap. */
+.seats {
+  flex-wrap: wrap;
+}
+.seats button {
+  flex: 1 0 44px;
+}
+.seats button:last-child {
+  flex-basis: 72px;
+}
 .segmented .active,
 .tabs .active {
   background: var(--parchment);
@@ -498,6 +508,13 @@ input::placeholder {
 }
 .buttons button {
   flex: 1 1 auto;
+}
+.buttons:empty {
+  display: none;
+}
+.sealed {
+  align-self: center;
+  color: var(--muted);
 }
 .hand {
   display: flex;

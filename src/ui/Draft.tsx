@@ -87,11 +87,13 @@ export function MimePicker({
   state,
   legal,
   doAction,
+  back,
   color,
 }: {
   state: GameState;
   legal: Action[];
   doAction: (a: Action) => void;
+  back: JSX.Element;
   color: string;
 }): JSX.Element {
   const combos = visibleCombos(state);
@@ -104,6 +106,7 @@ export function MimePicker({
           <p>Your Shadow Mimes may swap {own ? POWERS[own].name : 'their power'} for one of these.</p>
         </div>
         <div className="draft-help">
+          {back}
           <button className="primary" onClick={() => doAction({ type: 'mimeSkip' })}>
             Keep my power
           </button>
