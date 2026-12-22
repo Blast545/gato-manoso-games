@@ -2,8 +2,17 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import type { GameConfig, PlayerConfig } from '../engine/types';
 import { mapForPlayerCount } from '../engine/maps';
+import { Cavern } from './art/Cavern';
+import { MapPreview } from './Board';
 
 const BOT_NAMES = ['Grubnik', 'Morwena', 'Thagrun', 'Zsofia'];
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
+const MAP_NAMES: Record<string, string> = {
+  'caves-2p': 'The Caves',
+  'grottoes-3p': 'The Grottoes',
+  'depths-4p': 'The Depths',
+  'abyss-5p': 'The Abyss',
+};
 
 export function NewGame({
   onStart,
@@ -43,73 +52,94 @@ export function NewGame({
 
   return (
     <div className="newgame">
-      <h1>Small World Underground</h1>
-      <p className="sub">One human vs. heuristic bots · offline PWA</p>
+      <Cavern />
+      <h1>
+        Small World
+        <span>Underground</span>
+      </h1>
+      <div className="setup">
+        {canResume && (
+          <button className="primary" onClick={onResume} data-testid="resume">
+            Resume saved game
+          </button>
+        )}
 
-      {canResume && (
-        <button className="big primary" onClick={onResume} data-testid="resume">
-          Resume saved game
+        <div className="field">
+          <span id="opponents">Opponents</span>
+          <div className="segmented" data-testid="bot-count" role="group" aria-labelledby="opponents">
+            {[1, 2, 3, 4].map((n) => (
+              <button
+                key={n}
+                className={bots === n ? 'active' : ''}
+                aria-pressed={bots === n}
+                data-testid={`bots-${n}`}
+                onClick={() => setBots(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="map-choice">
+          <MapPreview map={map} />
+          <p>
+            <b>{MAP_NAMES[map.id] ?? map.id}</b>
+            {playerCount} players, {map.turns} turns
+          </p>
+        </div>
+
+        <div className="field">
+          <span id="seat">When you play</span>
+          <div className="segmented" role="group" aria-labelledby="seat">
+            {Array.from({ length: playerCount }, (_, i) => (
+              <button
+                key={i}
+                className={Math.min(seat, playerCount - 1) === i ? 'active' : ''}
+                aria-pressed={Math.min(seat, playerCount - 1) === i}
+                onClick={() => setSeat(i)}
+              >
+                {ORDINALS[i]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="pair">
+          <label className="field">
+            <span>Your name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={12} />
+          </label>
+          <label className="field">
+            <span>Game code (optional)</span>
+            <input
+              value={seedText}
+              onChange={(e) => setSeedText(e.target.value)}
+              placeholder="Random"
+              data-testid="seed-input"
+            />
+          </label>
+        </div>
+
+        <button className={canResume ? '' : 'primary'} onClick={start} data-testid="start-game">
+          {canResume ? 'Start a new game instead' : 'Start game'}
         </button>
-      )}
-
-      <label>
-        Opponents (bots)
-        <div className="segmented" data-testid="bot-count">
-          {[1, 2, 3, 4].map((n) => (
-            <button
-              key={n}
-              className={bots === n ? 'seg active' : 'seg'}
-              data-testid={`bots-${n}`}
-              onClick={() => setBots(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </label>
-      <p className="sub">
-        {playerCount} players · map “{map.id}” · {map.turns} turns
-      </p>
-
-      <label>
-        Your seat (turn order)
-        <div className="segmented">
-          {Array.from({ length: playerCount }, (_, i) => (
-            <button key={i} className={seat === i ? 'seg active' : 'seg'} onClick={() => setSeat(i)}>
-              {i + 1}
-            </button>
-          ))}
-        </div>
-      </label>
-
-      <label>
-        Your name
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={12} />
-      </label>
-
-      <label>
-        Seed (optional, for reproducible games)
-        <input
-          value={seedText}
-          onChange={(e) => setSeedText(e.target.value)}
-          placeholder="random"
-          inputMode="text"
-          data-testid="seed-input"
-        />
-      </label>
-
-      <button className="big primary" onClick={start} data-testid="start-game">
-        Start game
-      </button>
-
-      <p className="sub">
-        Races and powers are drafted in-game from the combo market, exactly as in the board game —
-        there is no faction pre-pick.
-      </p>
-
-      <p className="buildstamp" data-testid="build-stamp">
-        v{__APP_VERSION__} · build {__BUILD_ID__}
-      </p>
+        <p className="buildstamp">
+          <span data-testid="build-stamp">
+            v{__APP_VERSION__} · build {__BUILD_ID__}
+          </span>
+          <br />
+          Icons by Lorc, Delapouite and contributors,{' '}
+          <a href="https://game-icons.net" target="_blank" rel="noreferrer">
+            game-icons.net
+          </a>{' '}
+          (
+          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+            CC BY 3.0
+          </a>
+          )
+        </p>
+      </div>
     </div>
   );
 }

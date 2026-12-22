@@ -4,6 +4,7 @@
 
 import type { MarkerId, PowerId, RelicId } from './data';
 import type { GameMap } from './maps';
+import { dieSuccessProbability } from './rng';
 import { getMap } from './setup';
 import type { ConquestBoosts, GameState, RegionState } from './types';
 
@@ -370,6 +371,32 @@ export function conquestCost(
     if (opts.useSword || opts.bagAs === 'swordOfKillerRabbit') cost -= 2;
   }
   return Math.max(1, cost);
+}
+
+export interface ConquestQuote {
+  cost: number; // tokens (and hammers) needed
+  roll: number; // lowest die result that still wins; 0 when no roll is needed
+  chance: number; // probability of success, 0..1
+}
+
+/** What a legal conquest-phase action costs and how likely it is to work. */
+export function conquestQuote(
+  state: GameState,
+  player: number,
+  action: { type: 'conquer' | 'finalConquest' | 'wispConquer'; region: number } & Partial<ConquestBoosts>,
+): ConquestQuote {
+  // Mirrors applyConquer / applyFinalConquest / applyWispConquer: the Wisps'
+  // roll ignores boosts and the Flames' discount.
+  const cost =
+    action.type === 'wispConquer'
+      ? conquestCost(state, player, action.region, { ...NO_BOOSTS, flamesAsEmpty: false })
+      : conquestCost(state, player, action.region, {
+          ...NO_BOOSTS,
+          ...action,
+          flamesAsEmpty: computeReach(state, player).flamesEmpty.has(action.region),
+        });
+  const roll = action.type === 'conquer' ? 0 : Math.max(0, cost - conquestBudget(state, player));
+  return { cost, roll, chance: dieSuccessProbability(roll) };
 }
 
 /** Effective adjacency between two specific regions, for the player (A20). */

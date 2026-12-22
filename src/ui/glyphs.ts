@@ -1,39 +1,41 @@
-// Shared visual vocabulary: terrain colors and board glyphs. The Board and
-// the map legend both read from here so they can never disagree.
+// Shared visual vocabulary: terrain and player colors, plus one-line
+// explanations. The board and the legend both read from here so they can never
+// disagree.
 
 import type { FigureKind } from '../engine/types';
 import type { MarkerId, Terrain } from '../engine/data';
 
 export const TERRAIN_FILL: Record<Terrain, string> = {
-  mine: '#8a6d3b',
-  mushroom: '#3f7d4e',
-  crystal: '#6d4fa1',
-  mud: '#6e5b3a',
-  blackMountain: '#3a3a44',
-  river: '#2a6f97',
-  chasm: '#14101a',
+  mine: '#e0a03a',
+  mushroom: '#4f9d4c',
+  crystal: '#8a55cf',
+  mud: '#7d4a30',
+  blackMountain: '#69728a',
+  river: '#2c9ccb',
+  chasm: '#130d12',
 };
+
+/** Seat colours. Pieces always add a pale rim, so they stand off any terrain. */
+export const PLAYER_COLORS = ['#d9342b', '#f0b81f', '#2b62d9', '#d64f9e', '#12a594'];
+
+/** The same colours lightened for names on the dark panels. */
+export const PLAYER_TEXT = ['#ff8577', '#ffd15c', '#8fb4ff', '#ff9bd0', '#5fdccb'];
+
+/** Regions count from 1 on screen; the engine's ids count from 0. */
+export const regionLabel = (id: number): string => `#${id + 1}`;
 
 /** What each terrain means for play, in one line. */
 export const TERRAIN_HELP: Record<Terrain, string> = {
-  mine: 'Mines — the Mining power scores here; Iron Dwarves forge a Silver Hammer per Mine.',
-  mushroom: 'Mushroom Forests — Shrooms score here; the Shield power grows armor here.',
+  mine: 'The Mining power scores here; Iron Dwarves forge a Silver Hammer per Mine.',
+  mushroom: 'Shrooms score here; the Shield power grows armor here.',
   crystal:
-    'Mystic Crystals — the Mystic power scores here; Will-o’-Wisps roll their die near theirs.',
-  mud: 'Mudpools — Mudmen grow a token per Mudpool; the Muddy power scores here.',
+    'The Mystic power scores here; Will-o’-Wisps roll their die near theirs.',
+  mud: 'Mudmen grow a token per Mudpool; the Muddy power scores here.',
   blackMountain:
-    'Black Mountains — the immovable mountain gives +1 defense; the Stone power scores here.',
+    'The immovable mountain gives +1 defense; the Stone power scores here.',
   river:
-    'The River — costs only 1 to conquer, but must be emptied at turn’s end (Kraken excepted).',
-  chasm: 'Abysmal Chasms — impassable, never enterable; Spiderines treat their shores as adjacent.',
-};
-
-export const FIGURE_GLYPH: Record<FigureKind, string> = {
-  balrog: '👹',
-  greatAncient: '🐙',
-  queen: '👑',
-  ghost: '👻',
-  volcano: '🌋',
+    'Costs only 1 to conquer, but must be emptied at turn’s end (Kraken excepted).',
+  chasm: 'Impassable, never enterable; Spiderines treat their shores as adjacent.',
 };
 
 export const FIGURE_HELP: Record<FigureKind, string> = {
@@ -42,24 +44,6 @@ export const FIGURE_HELP: Record<FigureKind, string> = {
   queen: 'The Queen (Royal power) — makes its region immune.',
   ghost: 'The Tomb-raider’s Ghost (Crypt) — makes its region immune.',
   volcano: 'The Volcano — the Flames’ entry point onto the map.',
-};
-
-export const MARKER_GLYPH: Record<MarkerId, string> = {
-  altarOfSouls: '⚱️',
-  cryptOfTombRaider: '🏚️',
-  diamondFields: '💎',
-  greatBrassPipe: '🎺',
-  fountainOfYouth: '⛲',
-  keepOnMotherland: '🏰',
-  mineOfLostDwarf: '⛏️',
-  stonehedge: '🗿',
-  wickedestPentacle: '⛧',
-  flyingDoormat: '🪄',
-  froggysRing: '💍',
-  stinkyTrollsSocks: '🧦',
-  scepterOfAvarice: '🪙',
-  shinyOrb: '🔮',
-  swordOfKillerRabbit: '🗡️',
 };
 
 /** One-line reminders of what each Place/Relic does for its holder. */

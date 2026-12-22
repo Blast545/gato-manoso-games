@@ -200,3 +200,13 @@ One scenario per power:
 - Offline: after first load, service worker serves the app shell with
   network disabled (context.setOffline) and a new game still starts.
 - Resume: reload mid-game restores identical state from localStorage.
+- Desktop (1280×720): map, players and all six race cards visible at once with
+  no clipped names; pointing
+  at a region describes it; five player panels fit; declining asks first; a game
+  can be left from the menu and resumed.
+
+## UI functions (`ui.test.ts`)
+- Every map, both orientations: adjacent regions share a drawn border,
+  non-adjacent ones do not, and pieces stand clear of the border.
+- The conquest quote shown on the board equals what the engine charges.
+- Log wording: region names, singular/plural, "You" grammar.

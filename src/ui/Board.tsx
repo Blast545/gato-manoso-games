@@ -1,266 +1,375 @@
-// SVG board rendered from the map's cell grid. Each region is drawn as a
-// single traced outline (no internal grid seams). Pure presentation: taps are
-// forwarded to the Game screen, which decides what (if anything) they mean.
+// The illustrated map. Pure presentation: taps and hovers are forwarded to the
+// Game screen, which decides what (if anything) they mean.
 
+import { memo } from 'react';
 import type { JSX } from 'react';
+import { MARKERS } from '../engine/data';
 import type { GameMap } from '../engine/maps';
 import type { GameState, RegionState } from '../engine/types';
-import { FIGURE_GLYPH, MARKER_GLYPH, TERRAIN_FILL } from './glyphs';
+import { CreatureAt, IconAt, MarkerPiece, MonsterPiece, RaceTile } from './art/Token';
+import { SCENERY } from './art/scenery';
+import { PLAYER_COLORS, TERRAIN_FILL, regionLabel } from './glyphs';
+import { CELL, MARGIN, mapShape } from './mapGeometry';
+import type { MapShape, Point } from './mapGeometry';
 
-const CELL = 40;
+const INK = '#1c1411';
 
-export const PLAYER_COLORS = ['#e4572e', '#f3a712', '#2e86ab', '#9c528b', '#4cae4f'];
+/** The small tag on a region: what it costs, or its number while redeploying. */
+export type RegionTag =
+  | { kind: 'cost'; value: number }
+  | { kind: 'roll'; value: number }
+  | { kind: 'swap' }
+  | { kind: 'number'; value: number };
 
 export interface BoardProps {
   map: GameMap;
   state: GameState;
+  tall: boolean;
   highlights: Set<number>;
-  selected: number | null;
+  tags: Map<number, RegionTag>;
+  /** Regions that just changed: pulsed so bot moves can be followed. */
+  recent: Set<number>;
+  /** Region pointed at, on the map or from the log. */
+  focus: number | null;
   onTapRegion: (regionId: number) => void;
+  onHoverRegion: (regionId: number | null) => void;
 }
 
-interface Cell {
-  r: number;
-  c: number;
-}
-
-function cells(map: GameMap, regionId: number): Cell[] {
-  const region = map.regions[regionId];
-  if (!region) return [];
-  return region.cells.map((cell) => ({ r: Math.floor(cell / map.cols), c: cell % map.cols }));
-}
-
-/**
- * Trace the boundary of a region (a set of grid cells) into SVG path loops.
- * Directed edges keep the region on the right of the travel direction
- * (clockwise loops in screen coordinates); at pinch points the walk prefers
- * the tightest right turn so it hugs the region.
- */
-const outlineCache = new Map<string, string>();
-
-export function regionOutline(map: GameMap, regionId: number): string {
-  const key = `${map.id}:${regionId}`;
-  const hit = outlineCache.get(key);
-  if (hit) return hit;
-
-  const inRegion = new Set<number>();
-  for (const c of cells(map, regionId)) inRegion.add(c.r * map.cols + c.c);
-  const has = (r: number, c: number): boolean =>
-    r >= 0 && c >= 0 && r < map.rows && c < map.cols && inRegion.has(r * map.cols + c);
-
-  // Directed boundary edges between lattice points (grid units).
-  type Pt = string; // "x,y"
-  const edges = new Map<Pt, [number, number, number, number][]>(); // start -> [x1,y1,x2,y2]
-  const addEdge = (x1: number, y1: number, x2: number, y2: number): void => {
-    const k = `${x1},${y1}`;
-    const list = edges.get(k) ?? [];
-    list.push([x1, y1, x2, y2]);
-    edges.set(k, list);
-  };
-  for (const { r, c } of cells(map, regionId)) {
-    if (!has(r - 1, c)) addEdge(c, r, c + 1, r); // top, rightward
-    if (!has(r, c + 1)) addEdge(c + 1, r, c + 1, r + 1); // right, downward
-    if (!has(r + 1, c)) addEdge(c + 1, r + 1, c, r + 1); // bottom, leftward
-    if (!has(r, c - 1)) addEdge(c, r + 1, c, r); // left, upward
-  }
-
-  const loops: string[] = [];
-  const takeEdge = (
-    from: Pt,
-    prevDir: [number, number] | null,
-  ): [number, number, number, number] | null => {
-    const list = edges.get(from);
-    if (!list || list.length === 0) return null;
-    let pick = 0;
-    if (prevDir && list.length > 1) {
-      // Prefer the tightest right turn: cw(prev), straight, ccw(prev).
-      const prefs: [number, number][] = [
-        [-prevDir[1], prevDir[0]],
-        [prevDir[0], prevDir[1]],
-        [prevDir[1], -prevDir[0]],
-      ];
-      outer: for (const pref of prefs) {
-        for (let i = 0; i < list.length; i++) {
-          const e = list[i] as [number, number, number, number];
-          const dir: [number, number] = [Math.sign(e[2] - e[0]), Math.sign(e[3] - e[1])];
-          if (dir[0] === pref[0] && dir[1] === pref[1]) {
-            pick = i;
-            break outer;
-          }
-        }
-      }
-    }
-    const edge = list.splice(pick, 1)[0] as [number, number, number, number];
-    if (list.length === 0) edges.delete(from);
-    return edge;
-  };
-
-  for (;;) {
-    const startKey = edges.keys().next().value as Pt | undefined;
-    if (startKey === undefined) break;
-    const first = takeEdge(startKey, null);
-    if (!first) break;
-    const pts: [number, number][] = [
-      [first[0], first[1]],
-      [first[2], first[3]],
-    ];
-    let dir: [number, number] = [Math.sign(first[2] - first[0]), Math.sign(first[3] - first[1])];
-    for (;;) {
-      const cur = pts[pts.length - 1] as [number, number];
-      if (cur[0] === first[0] && cur[1] === first[1]) break;
-      const next = takeEdge(`${cur[0]},${cur[1]}`, dir);
-      if (!next) break; // should not happen on a well-formed boundary
-      dir = [Math.sign(next[2] - next[0]), Math.sign(next[3] - next[1])];
-      pts.push([next[2], next[3]]);
-    }
-    // Collapse collinear points for a shorter path.
-    const compact: [number, number][] = [];
-    for (const p of pts.slice(0, -1)) {
-      const a = compact[compact.length - 2];
-      const b = compact[compact.length - 1];
-      if (a && b && Math.sign(b[0] - a[0]) === Math.sign(p[0] - b[0]) && Math.sign(b[1] - a[1]) === Math.sign(p[1] - b[1])) {
-        compact[compact.length - 1] = p;
-      } else {
-        compact.push(p);
-      }
-    }
-    loops.push(
-      `M${compact.map(([x, y]) => `${x * CELL},${y * CELL}`).join('L')}Z`,
-    );
-  }
-  const d = loops.join('');
-  outlineCache.set(key, d);
-  return d;
-}
-
-/** Cell nearest the centroid, so labels sit inside L-shaped regions. */
-function labelPos(map: GameMap, regionId: number): { x: number; y: number } {
-  const cs = cells(map, regionId);
-  const sx = cs.reduce((a, c) => a + c.c, 0) / cs.length;
-  const sy = cs.reduce((a, c) => a + c.r, 0) / cs.length;
-  let best = cs[0] as Cell;
-  let bestD = Infinity;
-  for (const c of cs) {
-    const d = (c.c - sx) ** 2 + (c.r - sy) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = c;
-    }
-  }
-  return { x: (best.c + 0.5) * CELL, y: (best.r + 0.5) * CELL };
-}
-
-export function Board({ map, state, highlights, selected, onTapRegion }: BoardProps): JSX.Element {
-  const w = map.cols * CELL;
-  const h = map.rows * CELL;
+export function Board({
+  map,
+  state,
+  tall,
+  highlights,
+  tags,
+  recent,
+  focus,
+  onTapRegion,
+  onHoverRegion,
+}: BoardProps): JSX.Element {
+  const shape = mapShape(map, tall);
+  const regions = map.regions.map((region) => ({
+    region,
+    rs: state.regions[region.id] as RegionState,
+    art: shape.regions[region.id] as MapShape['regions'][number],
+  }));
   return (
     <svg
       className="board"
-      viewBox={`0 0 ${w} ${h}`}
+      viewBox={`${-MARGIN} ${-MARGIN} ${shape.width + 2 * MARGIN} ${shape.height + 2 * MARGIN}`}
       role="group"
       aria-label="game board"
       data-testid="board"
+      onPointerLeave={() => onHoverRegion(null)}
     >
-      {/* region fills: one seamless shape per region */}
-      {map.regions.map((region) => {
-        const pos = labelPos(map, region.id);
-        return (
-          <g
+      <Terrain map={map} tall={tall} />
+
+      {/* who holds what: a band of the owner's colour just inside the border */}
+      {regions.map(({ region, rs, art }) =>
+        rs.owner !== null && rs.tokens > 0 ? (
+          <path
             key={region.id}
-            onClick={() => onTapRegion(region.id)}
-            data-testid={`region-${region.id}`}
-            data-hl={highlights.has(region.id) ? '1' : undefined}
-          >
+            d={art.path}
+            clipPath={`url(#clip-${region.id})`}
+            fill={PLAYER_COLORS[rs.owner]}
+            fillOpacity={rs.inDecline ? 0.08 : 0.22}
+            stroke={PLAYER_COLORS[rs.owner]}
+            strokeWidth={rs.inDecline ? 6 : 9}
+            strokeDasharray={rs.inDecline ? '7 6' : undefined}
+          />
+        ) : null,
+      )}
+
+      {highlights.size > 0 &&
+        regions
+          .filter(({ region }) => !highlights.has(region.id))
+          .map(({ region, art }) => <path key={region.id} d={art.path} fill="#0d1a1f" opacity={0.36} />)}
+
+      {regions.map(({ region, art }) => (
+        <path key={region.id} d={art.path} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+      ))}
+      {regions
+        .filter(({ region }) => highlights.has(region.id))
+        .map(({ region, art }) => (
+          <g key={region.id} className="target">
+            <path d={art.path} fill="none" stroke={INK} strokeWidth={6.5} strokeLinejoin="round" />
+            <path className="target-glow" d={art.path} stroke="#fff3c4" strokeWidth={3.4} strokeLinejoin="round" />
+          </g>
+        ))}
+      {regions
+        .filter(({ region }) => recent.has(region.id))
+        .map(({ region, rs, art }) => (
+          <path
+            key={`${region.id}:${rs.owner}:${rs.tokens}`}
+            className="recent"
+            d={art.path}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={5}
+            strokeLinejoin="round"
+          />
+        ))}
+      {focus !== null && shape.regions[focus] && (
+        <path
+          d={shape.regions[focus].path}
+          fill="#fff"
+          fillOpacity={0.14}
+          stroke="#fff"
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
+      )}
+
+      {regions.map(({ region, rs, art }) => (
+        <Pieces key={region.id} rs={rs} anchor={art.anchor} slots={art.slots} tag={tags.get(region.id)} />
+      ))}
+
+      {/* touch layer, on top of everything */}
+      {regions.map(({ region, art }) => (
+        <g
+          key={region.id}
+          className={highlights.has(region.id) ? 'hit live' : 'hit'}
+          onClick={() => onTapRegion(region.id)}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') onHoverRegion(region.id);
+          }}
+          data-testid={`region-${region.id}`}
+          data-hl={highlights.has(region.id) ? '1' : undefined}
+        >
+          <path d={art.path} fill="transparent" />
+          {/* Guaranteed to sit inside the (possibly concave) region, giving
+              tests and assistive tech a stable tap point. */}
+          <rect
+            className="tap"
+            x={art.anchor.x - 12}
+            y={art.anchor.y - 12}
+            width={24}
+            height={24}
+            fill="transparent"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Ground and scenery never change during a game, so they render once. */
+export const Terrain = memo(function Terrain({
+  map,
+  tall,
+}: {
+  map: GameMap;
+  tall: boolean;
+}): JSX.Element {
+  const shape = mapShape(map, tall);
+  const paths = shape.regions.map((r) => r.path);
+  return (
+    <g>
+      <defs>
+        {paths.map((d, i) => (
+          <clipPath id={`clip-${i}`} key={i}>
+            <path d={d} />
+          </clipPath>
+        ))}
+        <pattern id="grain" width={22} height={22} patternUnits="userSpaceOnUse">
+          <path
+            d="M3 5h3M14 3h2M9 12h4M19 10h2M2 17h2M15 19h4"
+            stroke="#000"
+            strokeWidth={1.3}
+            strokeLinecap="round"
+            opacity={0.13}
+          />
+          <path
+            d="M5 9h2M17 15h3M10 20h2M11 6h2"
+            stroke="#fff"
+            strokeWidth={1.3}
+            strokeLinecap="round"
+            opacity={0.16}
+          />
+        </pattern>
+      </defs>
+      {/* the slab of rock the caverns are carved into */}
+      <g strokeLinejoin="round">
+        <g transform="translate(0 6)" stroke="#080c0e" strokeWidth={20} fill="#080c0e">
+          {paths.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
+        <g stroke="#4a3b33" strokeWidth={18}>
+          {paths.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
+        <g stroke="#8a7160" strokeWidth={11}>
+          {paths.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
+      </g>
+      {map.regions.map((region) => {
+        const art = shape.regions[region.id] as MapShape['regions'][number];
+        const scenery = SCENERY[region.terrain];
+        const spots = art.slots.length > 0 ? art.slots : [art.anchor];
+        const chasm = region.terrain === 'chasm';
+        return (
+          <g key={region.id} clipPath={`url(#clip-${region.id})`}>
+            <path d={art.path} fill={TERRAIN_FILL[region.terrain]} />
+            {!chasm && <path d={art.path} fill="url(#grain)" />}
+            {/* light catches the lower lip, shade falls from the upper one */}
             <path
-              d={regionOutline(map, region.id)}
-              fill={TERRAIN_FILL[region.terrain]}
-              fillRule="evenodd"
-              stroke="#0d0a14"
-              strokeWidth={3}
-              strokeLinejoin="round"
-              opacity={
-                highlights.size > 0 && !highlights.has(region.id) && region.terrain !== 'chasm'
-                  ? 0.45
-                  : 1
-              }
+              d={art.path}
+              fill="none"
+              stroke={chasm ? '#5a2a1c' : '#000'}
+              strokeWidth={9}
+              opacity={chasm ? 0.8 : 0.24}
+              transform="translate(0 2)"
             />
-            {/* Invisible anchor: guaranteed to sit inside the (possibly
-                concave) region, giving tests and assistive tech a stable
-                tap point. */}
-            <rect
-              className="tap"
-              x={pos.x - 14}
-              y={pos.y - 14}
-              width={28}
-              height={28}
-              fill="transparent"
-              pointerEvents="all"
-            />
+            <path d={art.path} fill="none" stroke="#fff" strokeWidth={5} opacity={0.2} transform="translate(0 -2)" />
+            {scenery &&
+              spots.map((p, i) => (
+                <g key={i} transform={`translate(${p.x} ${p.y}) scale(${i % 2 === 0 ? 0.92 : 0.78})`}>
+                  {scenery}
+                </g>
+              ))}
+            {region.volcanoSymbol && (
+              <CreatureAt id="figure-volcano" x={art.anchor.x} y={art.anchor.y} size={27} />
+            )}
           </g>
         );
       })}
-      {/* highlight outlines on top */}
-      {map.regions
-        .filter((r) => highlights.has(r.id) || selected === r.id)
-        .map((r) => (
-          <path
-            key={`hl-${r.id}`}
-            d={regionOutline(map, r.id)}
-            fill="none"
-            fillRule="evenodd"
-            stroke={selected === r.id ? '#ffffff' : '#ffd54a'}
-            strokeWidth={3.5}
-            strokeLinejoin="round"
-            pointerEvents="none"
-          />
-        ))}
-      {/* region contents */}
-      {map.regions.map((region) => {
-        const rs = state.regions[region.id] as RegionState;
-        const pos = labelPos(map, region.id);
-        const bits: JSX.Element[] = [];
-        if (rs.tokens > 0 && rs.owner !== null) {
-          const color = PLAYER_COLORS[rs.owner] ?? '#999';
-          bits.push(
-            <g key="tokens" pointerEvents="none">
-              <circle
-                cx={pos.x}
-                cy={pos.y}
-                r={13}
-                fill={color}
-                opacity={rs.inDecline ? 0.55 : 1}
-                stroke="#0d0a14"
-                strokeWidth={1.5}
-                strokeDasharray={rs.inDecline ? '3 2' : undefined}
-              />
-              <text x={pos.x} y={pos.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={700} fill="#fff">
-                {rs.tokens}
-              </text>
-            </g>,
-          );
-        }
-        if (rs.monsters > 0) {
-          bits.push(
-            <text key="monsters" pointerEvents="none" x={pos.x} y={pos.y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#ffdddd">
-              {`👾${rs.monsters}`}
-            </text>,
-          );
-        }
-        const badges: string[] = [];
-        if (rs.blackMountain) badges.push('⛰️');
-        for (let i = 0; i < rs.armors; i++) badges.push('🛡️');
-        if (rs.hammers > 0) badges.push(`🔨${rs.hammers}`);
-        for (const m of rs.markers) badges.push(MARKER_GLYPH[m] ?? '★');
-        for (const f of rs.figures) badges.push(FIGURE_GLYPH[f.kind] ?? '?');
-        if (badges.length > 0) {
-          bits.push(
-            <text key="badges" pointerEvents="none" x={pos.x} y={pos.y - 15} textAnchor="middle" fontSize={11}>
-              {badges.join('')}
-            </text>,
-          );
-        }
-        return <g key={region.id}>{bits}</g>;
+    </g>
+  );
+});
+
+/** Everything standing in one region, laid out so nothing overlaps the count. */
+function Pieces({
+  rs,
+  anchor,
+  slots,
+  tag,
+}: {
+  rs: RegionState;
+  anchor: Point;
+  slots: Point[];
+  tag: RegionTag | undefined;
+}): JSX.Element {
+  const extras: JSX.Element[] = [
+    ...rs.figures.map((f) => <CreatureAt key={f.kind} id={`figure-${f.kind}`} x={0} y={0} size={28} />),
+    ...rs.markers.map((m) => <MarkerPiece key={m} id={m} kind={MARKERS[m].kind} />),
+  ];
+  const occupied = rs.tokens > 0 && rs.race !== null && rs.owner !== null;
+  const main = occupied || rs.monsters > 0;
+  // With nobody home, the first extra takes the centre spot.
+  const spots = main ? slots : [anchor, ...slots];
+  const place = (i: number): Point =>
+    spots[i] ?? { x: anchor.x + (i % 2 === 0 ? -1 : 1) * CELL * 0.4, y: anchor.y - CELL * 0.36 };
+  const crowded = main || extras.length > 0;
+
+  return (
+    <g className="pieces">
+      {extras.map((piece, i) => {
+        const p = place(i);
+        return (
+          <g key={i} transform={`translate(${p.x} ${p.y}) scale(1.08)`}>
+            {piece}
+          </g>
+        );
       })}
+      {main && (
+        <g transform={`translate(${anchor.x} ${anchor.y}) scale(1.14)`}>
+          <g className="drop" key={`${rs.owner}:${rs.race}:${rs.tokens}:${rs.monsters}`}>
+            {occupied ? (
+              <RaceTile
+                race={rs.race as NonNullable<RegionState['race']>}
+                count={rs.tokens}
+                color={PLAYER_COLORS[rs.owner as number] ?? '#999'}
+                declined={rs.inDecline}
+              />
+            ) : (
+              <MonsterPiece count={rs.monsters} />
+            )}
+          </g>
+          {rs.armors > 0 && <SideChip x={-12} y={12} icon="shield" n={rs.armors} />}
+          {rs.hammers > 0 && <SideChip x={-12} y={rs.armors > 0 ? 0 : 12} icon="hammer" n={rs.hammers} />}
+        </g>
+      )}
+      {tag && <Tag tag={tag} x={anchor.x} y={anchor.y - (crowded && main ? 20 : 0)} large={!crowded} />}
+    </g>
+  );
+}
+
+function SideChip({
+  x,
+  y,
+  icon,
+  n,
+}: {
+  x: number;
+  y: number;
+  icon: 'shield' | 'hammer';
+  n: number;
+}): JSX.Element {
+  return (
+    <g>
+      <rect x={x - 9} y={y - 5.5} width={18} height={11} rx={5.5} fill="#e9eef5" stroke={INK} strokeWidth={1.2} />
+      <IconAt id={icon} x={x - 4} y={y} size={8.5} fill={INK} />
+      <text className="piece-num" x={x + 4} y={y + 3.2} fontSize={9} fill={INK}>
+        {n}
+      </text>
+    </g>
+  );
+}
+
+function Tag({
+  tag,
+  x,
+  y,
+  large,
+}: {
+  tag: RegionTag;
+  x: number;
+  y: number;
+  large: boolean;
+}): JSX.Element {
+  if (tag.kind === 'number') {
+    return (
+      <text className="piece-num region-num" x={x} y={y + 2} fontSize={10}>
+        {regionLabel(tag.value)}
+      </text>
+    );
+  }
+  const s = large ? 1.25 : 1;
+  const fill = tag.kind === 'cost' ? '#ffd04a' : tag.kind === 'roll' ? '#fff6e0' : '#b9f2df';
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect x={-12} y={-7} width={24} height={14} rx={7} fill={fill} stroke={INK} strokeWidth={1.6} />
+      <IconAt
+        id={tag.kind === 'roll' ? 'dice' : tag.kind === 'swap' ? 'vampire' : 'troops'}
+        x={tag.kind === 'swap' ? 0 : -5}
+        y={0}
+        size={9.5}
+        fill={INK}
+      />
+      {tag.kind !== 'swap' && (
+        <text className="piece-num" x={5} y={4} fontSize={11.5} fill={INK}>
+          {tag.value}
+          {tag.kind === 'roll' ? '+' : ''}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** The bare map, for the new-game screen. */
+export function MapPreview({ map }: { map: GameMap }): JSX.Element {
+  const shape = mapShape(map, false);
+  return (
+    <svg
+      className="map-preview"
+      viewBox={`${-MARGIN} ${-MARGIN} ${shape.width + 2 * MARGIN} ${shape.height + 2 * MARGIN}`}
+      role="img"
+      aria-label={`map for ${map.playerCount} players`}
+    >
+      <Terrain map={map} tall={false} />
     </svg>
   );
 }

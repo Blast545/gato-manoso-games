@@ -10,7 +10,25 @@ import { chooseAction } from '../bots/heuristic';
 import type { Action, GameConfig, GameState, LogEntry } from '../engine/types';
 
 const SAVE_KEY = 'swu-save-v1';
-const BOT_DELAY_MS = 220;
+const SPEED_KEY = 'swu-speed';
+
+export type BotSpeed = 'normal' | 'fast';
+
+/** Pause before a bot acts: long enough on conquests to follow the attack. */
+function botDelay(speed: BotSpeed, phase: GameState['phase']): number {
+  if (speed === 'fast') return 120;
+  if (phase === 'conquest') return 850;
+  if (phase === 'pickCombo' || phase === 'startTurn') return 600;
+  return 220;
+}
+
+function loadSpeed(): BotSpeed {
+  try {
+    return localStorage.getItem(SPEED_KEY) === 'fast' ? 'fast' : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
 
 export interface SaveData {
   config: GameConfig;
@@ -25,7 +43,8 @@ export interface GameStore {
   startGame: (config: GameConfig) => void;
   dispatch: (action: Action) => void;
   resign: () => void;
-  botThinking: boolean;
+  speed: BotSpeed;
+  setSpeed: (speed: BotSpeed) => void;
 }
 
 export function loadSave(): SaveData | null {
@@ -79,7 +98,7 @@ export function useGame(initialSave: SaveData | null): GameStore {
       return [];
     }
   });
-  const [botThinking, setBotThinking] = useState(false);
+  const [speed, setSpeedState] = useState<BotSpeed>(loadSpeed);
 
   const humanSeat = saveRef.current?.config.players.findIndex((p) => p.controller === 'human') ?? 0;
 
@@ -140,20 +159,22 @@ export function useGame(initialSave: SaveData | null): GameStore {
     setUiLog([]);
   }, []);
 
+  const setSpeed = useCallback((next: BotSpeed) => {
+    setSpeedState(next);
+    try {
+      localStorage.setItem(SPEED_KEY, next);
+    } catch {
+      // Storage unavailable: the choice lasts until the page closes.
+    }
+  }, []);
+
   // Bot driver: whenever it's a bot's turn to choose, decide after a short
   // delay so the log is followable.
   useEffect(() => {
-    if (!state || state.gameOver) {
-      setBotThinking(false);
-      return;
-    }
+    if (!state || state.gameOver) return;
     const chooser = state.chooser;
     const controller = state.config.players[chooser]?.controller;
-    if (controller !== 'bot') {
-      setBotThinking(false);
-      return;
-    }
-    setBotThinking(true);
+    if (controller !== 'bot') return;
     const timer = window.setTimeout(() => {
       const visible = getVisibleState(state, chooser);
       let decision;
@@ -166,9 +187,9 @@ export function useGame(initialSave: SaveData | null): GameStore {
         decision = { action: legal[0] as Action, reason: 'fallback' };
       }
       dispatchInternal(decision.action, decision.reason);
-    }, BOT_DELAY_MS);
+    }, botDelay(speed, state.phase));
     return () => window.clearTimeout(timer);
-  }, [state, dispatchInternal]);
+  }, [state, speed, dispatchInternal]);
 
-  return { state, uiLog, humanSeat, startGame, dispatch, resign, botThinking };
+  return { state, uiLog, humanSeat, startGame, dispatch, resign, speed, setSpeed };
 }

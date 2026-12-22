@@ -2,7 +2,11 @@
 
 A complete single-player-vs-bots implementation of Days of Wonder's
 **Small World Underground** (base game, 2–5 players): one human plus 1–4
-heuristic bots, playable offline as an installable PWA on an iPhone.
+heuristic bots, playable offline as an installable PWA. On a computer the map,
+players, region details and log share one screen; on a phone the map stands
+upright and the rest folds into tabs.
+
+![The map during a conquest, on a computer](docs/screenshots/desktop.jpg)
 
 Built with Vite + React + TypeScript (strict). No state-management library,
 no component library, no CSS framework — plain CSS keeps the bundle small and
@@ -76,3 +80,14 @@ source of legality; the whole game is a pure function of
 `(config, seed, action sequence)`; hidden information (the face-down
 Place/Relic deck, opponents' coin totals, stack orders) is masked by
 `getVisibleState`, which both the UI and the bots consume.
+
+## Art credits
+
+- Race portraits, monsters, figures, terrain and the start screen are original
+  drawings in `src/ui/art/`. `node scripts/make-icons.mjs` renders the app icons
+  from them.
+- Power, relic and interface icons are from [game-icons.net](https://game-icons.net)
+  by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+  The start screen carries the same credit; keep it there.
+- Fonts: Skranji and Alegreya Sans, both under the SIL Open Font License
+  (license texts in `src/ui/fonts/`).
