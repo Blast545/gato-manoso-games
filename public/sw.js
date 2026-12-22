@@ -8,7 +8,7 @@
 // A cache-first shell (the previous version) froze the installed PWA on its
 // first-cached build forever — the static cache name meant `activate` never
 // evicted it. Bump CACHE whenever this logic changes to purge old entries.
-const CACHE = 'swu-shell-v2';
+const CACHE = 'swu-shell-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-180.png'];
 
 self.addEventListener('install', (event) => {

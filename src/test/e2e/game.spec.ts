@@ -15,6 +15,11 @@ function watchErrors(page: Page): void {
   page.on('pageerror', (e) => errors.push(String(e)));
 }
 
+/** Skip the pauses that let a person follow the bots. */
+async function fastBots(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('swu-speed', 'fast'));
+}
+
 /** Take one human UI step; returns false when the game is over. */
 async function humanStep(page: Page): Promise<boolean> {
   if (await page.getByTestId('gameover').isVisible()) return false;
@@ -91,6 +96,7 @@ test('full 5-player game to a declared winner, offline-capable, resumable', asyn
 }) => {
   test.setTimeout(280_000);
   watchErrors(page);
+  await fastBots(page);
   await page.goto('/');
 
   // No horizontal scroll on the menu.
@@ -159,4 +165,69 @@ test('full 5-player game to a declared winner, offline-capable, resumable', asyn
     timeout: 10_000,
   });
   await context.setOffline(false);
+});
+
+test.describe('desktop', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
+
+  test('everything is in view, regions explain themselves, and games can be left and resumed', async ({
+    page,
+  }) => {
+    watchErrors(page);
+    await fastBots(page);
+    await page.goto('/');
+    await page.getByTestId('bots-4').click();
+    await page.getByTestId('seed-input').fill('777');
+    await page.getByTestId('start-game').click();
+
+    // Map, players and all six race cards share the screen without scrolling.
+    await expect(page.getByTestId('board')).toBeInViewport({ ratio: 1 });
+    for (let i = 0; i < 6; i++) {
+      await expect(page.getByTestId(`combo-${i}`)).toBeInViewport({ ratio: 0.99 });
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // Nothing is cut off.
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll('.card-name, .player')]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.textContent),
+    );
+    expect(clipped).toEqual([]);
+    const lastPlayer = await page.locator('.player').last().boundingBox();
+    const draft = await page.getByTestId('combo-picker').boundingBox();
+    expect((lastPlayer?.y ?? 0) + (lastPlayer?.height ?? 0)).toBeLessThanOrEqual(draft?.y ?? 0);
+
+    // Pointing at a region describes it.
+    await page.getByTestId('region-0').locator('.tap').hover();
+    await expect(page.getByLabel('region details')).toContainText('Mushroom Forest');
+
+    // Play into the second turn, where the race can be put in decline.
+    await page.getByTestId('combo-0').click();
+    for (let step = 0; step < 400; step++) {
+      if (await page.getByRole('button', { name: 'Go in decline' }).isVisible()) break;
+      await humanStep(page);
+    }
+    await expect(page.getByTestId('game-log')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.player')).toHaveCount(5);
+    for (const player of await page.locator('.player').all()) {
+      await expect(player).toBeInViewport({ ratio: 1 });
+    }
+
+    // Declining asks first, and Escape backs out.
+    await page.getByRole('button', { name: 'Go in decline' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+
+    // Leaving keeps the game.
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Save and leave' }).click();
+    await page.getByTestId('resume').click();
+    await expect(page.getByTestId('begin-conquest')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

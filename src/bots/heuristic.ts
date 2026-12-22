@@ -7,7 +7,7 @@ import { applyAction, getLegalActions } from '../engine/actions';
 import { POWERS, RACES, TERRAIN_NAMES } from '../engine/data';
 import type { GameMap } from '../engine/maps';
 import { conquestBudget, conquestCost, computeReach, NO_BOOSTS } from '../engine/queries';
-import { hashString } from '../engine/rng';
+import { dieSuccessProbability, hashString } from '../engine/rng';
 import { getMap } from '../engine/setup';
 import type { Action, GameState } from '../engine/types';
 import { evaluate, racePrior } from './evaluate';
@@ -15,15 +15,6 @@ import { evaluate, racePrior } from './evaluate';
 export interface BotDecision {
   action: Action;
   reason: string;
-}
-
-/** P(reinforcement die >= n) for shortfall n in 1..3 (faces 0,0,0,1,2,3). */
-function dieSuccessProbability(shortfall: number): number {
-  if (shortfall <= 0) return 1;
-  if (shortfall === 1) return 3 / 6;
-  if (shortfall === 2) return 2 / 6;
-  if (shortfall === 3) return 1 / 6;
-  return 0;
 }
 
 /**

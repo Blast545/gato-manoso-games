@@ -26,7 +26,12 @@ export function App(): JSX.Element {
   return (
     <>
       {screen === 'game' && store.state ? (
-        <Game store={store} onExit={exit} onShowRules={() => setShowRules(true)} />
+        <Game
+          store={store}
+          onMenu={() => setScreen('menu')}
+          onExit={exit}
+          onShowRules={() => setShowRules(true)}
+        />
       ) : (
         <NewGame
           onStart={start}

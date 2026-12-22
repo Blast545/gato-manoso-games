@@ -2,7 +2,7 @@
 // ("troops"), all special powers ("modifiers"), and the map legend
 // (terrain colors + board icons).
 
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import {
   ALL_MARKERS,
   ALL_POWERS,
@@ -16,15 +16,11 @@ import {
 } from '../engine/data';
 import type { Terrain } from '../engine/data';
 import type { FigureKind } from '../engine/types';
-import { PLAYER_COLORS } from './Board';
-import {
-  FIGURE_GLYPH,
-  FIGURE_HELP,
-  MARKER_GLYPH,
-  MARKER_HELP,
-  TERRAIN_FILL,
-  TERRAIN_HELP,
-} from './glyphs';
+import { Creature } from './art/creatures';
+import { Icon } from './art/Icon';
+import { MonsterPiece, RaceTile } from './art/Token';
+import { FIGURE_HELP, MARKER_HELP, PLAYER_COLORS, TERRAIN_HELP } from './glyphs';
+import { TerrainSwatch } from './RegionCard';
 
 export type HelpKind = 'races' | 'powers' | 'legend';
 
@@ -41,9 +37,9 @@ const TERRAIN_ORDER: Terrain[] = [
 const FIGURE_ORDER: FigureKind[] = ['balrog', 'greatAncient', 'queen', 'ghost', 'volcano'];
 
 const TITLES: Record<HelpKind, string> = {
-  races: 'All Troop Races',
-  powers: 'All Special Powers',
-  legend: 'Map Legend',
+  races: 'All races',
+  powers: 'All special powers',
+  legend: 'Every piece explained',
 };
 
 export function HelpSheet({
@@ -64,30 +60,31 @@ export function HelpSheet({
       <div className="rulesbody">
         {kind === 'races' && (
           <>
-            <p className="sub">The number is how many troop tokens the race brings on its own.</p>
-            {ALL_RACES.map((r) => (
-              <div className="helpentry" key={r}>
-                <div className="helpname">
-                  {RACES[r].name} <span className="helpvalue">+{RACES[r].banner} tokens</span>
-                </div>
-                <div className="helptext">{RACE_HELP[r]}</div>
-              </div>
-            ))}
+            <p className="muted">The number is how many troops the race brings on its own.</p>
+            <div className="entries">
+              {ALL_RACES.map((r) => (
+                <Entry
+                  key={r}
+                  art={<Creature id={`race-${r}`} />}
+                  name={RACES[r].name}
+                  value={`${RACES[r].banner} troops`}
+                >
+                  {RACE_HELP[r]}
+                </Entry>
+              ))}
+            </div>
           </>
         )}
         {kind === 'powers' && (
           <>
-            <p className="sub">
-              The number is how many extra troop tokens the power adds to any race.
-            </p>
-            {ALL_POWERS.map((p) => (
-              <div className="helpentry" key={p}>
-                <div className="helpname">
-                  {POWERS[p].name} <span className="helpvalue">+{POWERS[p].value} tokens</span>
-                </div>
-                <div className="helptext">{POWER_HELP[p]}</div>
-              </div>
-            ))}
+            <p className="muted">The number is how many troops the power adds to any race.</p>
+            <div className="entries">
+              {ALL_POWERS.map((p) => (
+                <Entry key={p} art={<Icon id={p} />} name={POWERS[p].name} value={`+${POWERS[p].value} troops`}>
+                  {POWER_HELP[p]}
+                </Entry>
+              ))}
+            </div>
           </>
         )}
         {kind === 'legend' && <Legend />}
@@ -96,88 +93,123 @@ export function HelpSheet({
   );
 }
 
+function Entry({
+  art,
+  name,
+  value,
+  children,
+}: {
+  art: ReactNode;
+  name: string;
+  value?: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="entry">
+      <span className="entry-art">{art}</span>
+      <div>
+        <strong>{name}</strong> {value && <span className="entry-value">{value}</span>}
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Piece({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <svg viewBox="-20 -20 40 40" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
 function Legend(): JSX.Element {
+  const color = PLAYER_COLORS[0] ?? '#999';
   return (
     <div data-testid="legend">
-      <h2>Terrain colors</h2>
-      {TERRAIN_ORDER.map((t) => (
-        <div className="helpentry legendrow" key={t}>
-          <span className="swatch" style={{ background: TERRAIN_FILL[t] }} />
-          <div>
-            <div className="helpname">{TERRAIN_NAMES[t]}</div>
-            <div className="helptext">{TERRAIN_HELP[t]}</div>
-          </div>
-        </div>
-      ))}
+      <h2>Terrain</h2>
+      <div className="entries">
+        {TERRAIN_ORDER.map((t) => (
+          <Entry key={t} art={<TerrainSwatch terrain={t} />} name={TERRAIN_NAMES[t]}>
+            {TERRAIN_HELP[t]}
+          </Entry>
+        ))}
+      </div>
 
-      <h2>Troops &amp; defense</h2>
-      <div className="helpentry legendrow">
-        <span className="swatch tokenswatch" style={{ background: PLAYER_COLORS[0] }}>
-          3
-        </span>
-        <div className="helptext">
-          A circle shows a player's troops and how many tokens defend the region (each token adds
-          +1 to its conquest cost). The circle's color is the player's color.
-        </div>
-      </div>
-      <div className="helpentry legendrow">
-        <span className="swatch tokenswatch declined" style={{ background: PLAYER_COLORS[0] }}>
-          1
-        </span>
-        <div className="helptext">
-          A faded, dashed circle is a race In Decline: it still scores 1 coin per region for its
-          owner but no longer attacks.
-        </div>
-      </div>
-      <div className="helpentry legendrow">
-        <span className="swatch glyphswatch">👾2</span>
-        <div className="helptext">
-          Monsters guard a hidden Popular Place or Righteous Relic; each monster adds +1 defense.
-          Conquer them to reveal and claim it.
-        </div>
-      </div>
-      <div className="helpentry legendrow">
-        <span className="swatch glyphswatch">⛰️</span>
-        <div className="helptext">
-          Black Mountain marker: +1 defense, never moves, keeps defending its new owner.
-        </div>
-      </div>
-      <div className="helpentry legendrow">
-        <span className="swatch glyphswatch">🛡️</span>
-        <div className="helptext">Mushroom Armor (Shield power): +1 defense each.</div>
-      </div>
-      <div className="helpentry legendrow">
-        <span className="swatch glyphswatch">🔨</span>
-        <div className="helptext">
-          Silver Hammers (Iron Dwarves): pay for conquests, add no defense.
-        </div>
+      <h2>Troops and defense</h2>
+      <div className="entries">
+        <Entry
+          art={
+            <Piece>
+              <RaceTile race="ogres" count={3} color={color} declined={false} />
+            </Piece>
+          }
+          name="Troops"
+        >
+          The tile shows the race, its color is the player, and the number is how many troops defend
+          the region. Each one adds 1 to the cost of conquering it.
+        </Entry>
+        <Entry
+          art={
+            <Piece>
+              <RaceTile race="ogres" count={1} color={color} declined />
+            </Piece>
+          }
+          name="Race in decline"
+        >
+          A gray tile with a moon. It still earns 1 coin per region but no longer attacks.
+        </Entry>
+        <Entry
+          art={
+            <Piece>
+              <MonsterPiece count={2} />
+            </Piece>
+          }
+          name="Monsters"
+        >
+          They guard a hidden place or relic, and each adds 1 to the cost. Conquer the region to
+          reveal and claim it.
+        </Entry>
+        <Entry art={<Icon id="shield" />} name="Mushroom Armor">
+          From the Shield power: +1 defense each.
+        </Entry>
+        <Entry art={<Icon id="hammer" />} name="Silver Hammers">
+          Iron Dwarves pay for conquests with them. They add no defense.
+        </Entry>
       </div>
 
       <h2>Figures</h2>
-      {FIGURE_ORDER.map((f) => (
-        <div className="helpentry legendrow" key={f}>
-          <span className="swatch glyphswatch">{FIGURE_GLYPH[f]}</span>
-          <div className="helptext">{FIGURE_HELP[f]}</div>
-        </div>
-      ))}
+      <div className="entries">
+        {FIGURE_ORDER.map((f) => {
+          const [name, text] = FIGURE_HELP[f].split(' — ');
+          return (
+            <Entry key={f} art={<Creature id={`figure-${f}`} />} name={name ?? f}>
+              {text && text.charAt(0).toUpperCase() + text.slice(1)}
+            </Entry>
+          );
+        })}
+      </div>
 
-      <h2>Popular Places &amp; Righteous Relics</h2>
-      <p className="sub">
-        Revealed by conquering monster regions. Places (🏛) never move; Relics can travel with
-        their use. Whoever holds the region gets the power.
+      <h2>Popular Places and Righteous Relics</h2>
+      <p className="muted">
+        Whoever holds the region gets the power. Places never move; relics can travel when used.
       </p>
-      {ALL_MARKERS.map((m) => (
-        <div className="helpentry legendrow" key={m}>
-          <span className="swatch glyphswatch">{MARKER_GLYPH[m]}</span>
-          <div>
-            <div className="helpname">
-              {MARKERS[m].name}{' '}
-              <span className="helpvalue">{MARKERS[m].kind === 'place' ? 'Place' : 'Relic'}</span>
-            </div>
-            <div className="helptext">{MARKER_HELP[m]}</div>
-          </div>
-        </div>
-      ))}
+      <div className="entries">
+        {ALL_MARKERS.map((m) => (
+          <Entry
+            key={m}
+            art={
+              <span className={MARKERS[m].kind === 'place' ? 'marker' : 'marker relic'}>
+                <Icon id={m} />
+              </span>
+            }
+            name={MARKERS[m].name}
+            value={MARKERS[m].kind === 'place' ? 'Place' : 'Relic'}
+          >
+            {MARKER_HELP[m]}
+          </Entry>
+        ))}
+      </div>
     </div>
   );
 }
