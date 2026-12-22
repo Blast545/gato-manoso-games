@@ -231,3 +231,76 @@ test.describe('desktop', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('a turn can be stepped back through, and a random seat starts a game', async ({ page }) => {
+  watchErrors(page);
+  await fastBots(page);
+  await page.goto('/');
+  await page.getByTestId('seed-input').fill('777');
+  await page.getByTestId('start-game').click();
+
+  const savedMoves = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        (JSON.parse(localStorage.getItem('swu-save-v1') ?? '{}') as { actions: unknown[] }).actions
+          .length,
+    );
+  const back = page.getByTestId('back-phase');
+  const undo = page.getByTestId('undo');
+
+  // Prepare: the race can be chosen again.
+  await expect(page.getByTestId('combo-picker')).toBeVisible();
+  await page.getByTestId('combo-0').click();
+  await back.click();
+  await expect(page.getByTestId('combo-picker')).toBeVisible();
+  expect(await savedMoves()).toBe(0);
+  await page.getByTestId('combo-0').click();
+
+  // Conquer: back to Prepare, whether or not a region was taken.
+  await page.getByTestId('begin-conquest').click();
+  await expect(back).toHaveText('Back to Prepare');
+  await expect(undo).not.toBeVisible();
+  await back.click();
+  await page.getByTestId('begin-conquest').click();
+  // A region without monsters: taking it reveals nothing.
+  const taken = await page.evaluate(() => {
+    const lit = [...document.querySelectorAll('g[data-hl="1"]')];
+    return lit.map((g) => g.getAttribute('data-testid') ?? '');
+  });
+  expect(taken.length).toBeGreaterThan(0);
+  for (const id of taken) {
+    await page.getByTestId(id).locator('.tap').click();
+    const sheet = page.locator('.sheet button.big').last();
+    if (await sheet.isVisible()) await sheet.click();
+    else if (await undo.isVisible()) break;
+    else throw new Error('the first region taken revealed a relic; pick another seed');
+  }
+  await undo.click();
+  await expect(undo).not.toBeVisible();
+  expect(await savedMoves()).toBe(2);
+
+  // Redeploy: back to Conquer; the way back survives a reload.
+  await page.getByTestId('end-conquest').click();
+  await page.reload();
+  await expect(back).toHaveText('Back to Conquer');
+  await back.click();
+  await expect(page.getByTestId('end-conquest')).toBeVisible();
+
+  // Random turn order.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Abandon this game' }).click();
+  await page.getByTestId('seat-random').click();
+  await expect(page.getByTestId('seat-random')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('start-game').click();
+  await expect(page.getByTestId('board')).toBeVisible();
+  const humans = await page.evaluate(
+    () =>
+      (
+        JSON.parse(localStorage.getItem('swu-save-v1') ?? '{}') as {
+          config: { players: { controller: string }[] };
+        }
+      ).config.players.filter((p) => p.controller === 'human').length,
+  );
+  expect(humans).toBe(1);
+  expect(errors).toEqual([]);
+});

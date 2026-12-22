@@ -24,11 +24,12 @@ export function NewGame({
   onResume: () => void;
 }): JSX.Element {
   const [bots, setBots] = useState(2);
-  const [seat, setSeat] = useState(0);
+  const [seat, setSeat] = useState<number | 'random'>(0);
   const [seedText, setSeedText] = useState('');
   const [name, setName] = useState('You');
 
   const playerCount = bots + 1;
+  const chosenSeat = seat === 'random' ? seat : Math.min(seat, playerCount - 1);
   const map = mapForPlayerCount(playerCount);
 
   const start = (): void => {
@@ -36,9 +37,11 @@ export function NewGame({
       seedText.trim() === ''
         ? (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0
         : hashSeed(seedText.trim());
+    const humanSeat =
+      chosenSeat === 'random' ? Math.floor(Math.random() * playerCount) : chosenSeat;
     const players: PlayerConfig[] = [];
     for (let i = 0; i < playerCount; i++) {
-      if (i === Math.min(seat, playerCount - 1)) {
+      if (i === humanSeat) {
         players.push({ name: name.trim() || 'You', controller: 'human' as const });
       } else {
         players.push({
@@ -91,17 +94,25 @@ export function NewGame({
 
         <div className="field">
           <span id="seat">When you play</span>
-          <div className="segmented" role="group" aria-labelledby="seat">
+          <div className="segmented seats" role="group" aria-labelledby="seat">
             {Array.from({ length: playerCount }, (_, i) => (
               <button
                 key={i}
-                className={Math.min(seat, playerCount - 1) === i ? 'active' : ''}
-                aria-pressed={Math.min(seat, playerCount - 1) === i}
+                className={chosenSeat === i ? 'active' : ''}
+                aria-pressed={chosenSeat === i}
                 onClick={() => setSeat(i)}
               >
                 {ORDINALS[i]}
               </button>
             ))}
+            <button
+              className={chosenSeat === 'random' ? 'active' : ''}
+              aria-pressed={chosenSeat === 'random'}
+              data-testid="seat-random"
+              onClick={() => setSeat('random')}
+            >
+              Random
+            </button>
           </div>
         </div>
 

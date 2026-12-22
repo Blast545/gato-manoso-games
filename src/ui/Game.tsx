@@ -13,7 +13,7 @@ import type { Action, GameState } from '../engine/types';
 import { Icon } from './art/Icon';
 import { Board } from './Board';
 import type { RegionTag } from './Board';
-import { GameOverPanel, HumanControls } from './Controls';
+import { BackButtons, GameOverPanel, HumanControls } from './Controls';
 import type { RegionMode } from './Controls';
 import { Dialog } from './Dialog';
 import { HelpSheet } from './Help';
@@ -80,6 +80,13 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
     setModal(null);
     setSelected(null);
     store.dispatch(action);
+  };
+
+  const goBack = (index: number): void => {
+    setMode({ kind: 'none' });
+    setModal(null);
+    setSelected(null);
+    store.goBack(index);
   };
 
   /** What tapping each region would do right now. */
@@ -259,6 +266,7 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
             human={human}
             setMode={setMode}
             doAction={doAction}
+            back={<BackButtons state={state} trail={store.trail} goBack={goBack} />}
             askDecline={() => setModal({ kind: 'decline' })}
             showHelp={setHelp}
             onPoint={setHovered}

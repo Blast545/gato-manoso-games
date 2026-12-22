@@ -53,6 +53,7 @@ docs/         rulebook transcription, rules spec, assumptions log, test plan
 - `src/engine/data.ts` — all static content: 15 races, 21 powers, 15 places/relics, terrains, token supplies, plus player-facing one-line help strings. IDs here (`RaceId`, `PowerId`, `MarkerId`, `Terrain`) are string-literal unions used everywhere.
 - `src/engine/types.ts` — `GameState`, the `Action` union (every legal move is one variant), `Phase`, and `TurnFlags` (a large per-turn bookkeeping record for once-per-turn relic/power uses). Read this first to understand the state shape.
 - `src/engine/maps.ts` + `setup.ts` — four original maps (one per player count; geography is *not* the printed geography, see [A3]) and `createInitialState`. Region adjacency/terrain live in the map; live occupancy lives in `GameState.regions`.
+- `src/engine/undo.ts` — which of the player's moves can still be taken back. `useGame.goBack` returns to one of those positions and cuts the saved action log to match ([A65]).
 - `src/engine/queries.ts` — pure derived queries (reachability, conquest cost/budget, marker/figure lookup, immunity). `src/engine/scoring.ts` — end-of-turn scoring, terminality, final scores.
 
 ### UI map

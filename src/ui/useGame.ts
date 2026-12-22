@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyAction, getLegalActions } from '../engine/actions';
 import { createInitialState } from '../engine/setup';
+import { EMPTY_TRAIL, extendTrail } from '../engine/undo';
+import type { Trail } from '../engine/undo';
 import { getVisibleState } from '../engine/visibility';
 import { chooseAction } from '../bots/heuristic';
 import type { Action, GameConfig, GameState, LogEntry } from '../engine/types';
@@ -42,6 +44,10 @@ export interface GameStore {
   humanSeat: number;
   startGame: (config: GameConfig) => void;
   dispatch: (action: Action) => void;
+  /** The human's moves that can still be taken back. */
+  trail: Trail;
+  /** Return to a position on the trail. */
+  goBack: (index: number) => void;
   resign: () => void;
   speed: BotSpeed;
   setSpeed: (speed: BotSpeed) => void;
@@ -63,47 +69,62 @@ export function clearSave(): void {
   localStorage.removeItem(SAVE_KEY);
 }
 
-function replay(save: SaveData): { state: GameState; log: LogEntry[] } {
-  let state = createInitialState(save.config, save.config.seed);
-  const log: LogEntry[] = [...state.log];
-  save.actions.forEach((action, i) => {
-    const before = state.log.length;
-    state = applyAction(state, action);
-    const reason = save.reasons[i] ?? null;
-    for (let j = before; j < state.log.length; j++) {
-      const entry = state.log[j] as LogEntry;
-      log.push(reason && j === before ? { ...entry, reason } : entry);
-    }
-  });
-  return { state, log };
+/** Everything that changes when a move is made or taken back. */
+interface Table {
+  state: GameState;
+  log: LogEntry[];
+  trail: Trail;
+}
+
+function newTable(config: GameConfig): Table {
+  const state = createInitialState(config, config.seed);
+  return { state, log: [...state.log], trail: EMPTY_TRAIL };
+}
+
+function play(table: Table, action: Action, reason: string | null): Table {
+  const before = table.state;
+  const state = applyAction(before, action);
+  const added = state.log
+    .slice(before.log.length)
+    .map((entry, i) => (reason && i === 0 ? { ...entry, reason } : entry));
+  return {
+    state,
+    log: [...table.log, ...added],
+    trail: extendTrail(table.trail, before, action, state),
+  };
+}
+
+function replay(save: SaveData): Table {
+  return save.actions.reduce(
+    (table, action, i) => play(table, action, save.reasons[i] ?? null),
+    newTable(save.config),
+  );
 }
 
 export function useGame(initialSave: SaveData | null): GameStore {
   const saveRef = useRef<SaveData | null>(initialSave);
-  const [state, setState] = useState<GameState | null>(() => {
+  const [table, setTable] = useState<Table | null>(() => {
     if (!initialSave) return null;
     try {
-      return replay(initialSave).state;
+      return replay(initialSave);
     } catch {
       clearSave();
       saveRef.current = null;
       return null;
     }
   });
-  const [uiLog, setUiLog] = useState<LogEntry[]>(() => {
-    if (!saveRef.current || state === null) return [];
-    try {
-      return replay(saveRef.current).log;
-    } catch {
-      return [];
-    }
-  });
+  // The latest table, so two moves in one frame build on each other.
+  const tableRef = useRef(table);
   const [speed, setSpeedState] = useState<BotSpeed>(loadSpeed);
+  const state = table?.state ?? null;
 
   const humanSeat = saveRef.current?.config.players.findIndex((p) => p.controller === 'human') ?? 0;
 
-  const persist = useCallback(() => {
-    const save = saveRef.current;
+  /** Show a table and save the game that led to it. */
+  const commit = useCallback((next: Table | null, save: SaveData | null) => {
+    tableRef.current = next;
+    saveRef.current = save;
+    setTable(next);
     if (!save) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -113,38 +134,22 @@ export function useGame(initialSave: SaveData | null): GameStore {
   }, []);
 
   const startGame = useCallback(
-    (config: GameConfig) => {
-      const fresh = createInitialState(config, config.seed);
-      saveRef.current = { config, actions: [], reasons: [] };
-      persist();
-      setState(fresh);
-      setUiLog([...fresh.log]);
-    },
-    [persist],
+    (config: GameConfig) => commit(newTable(config), { config, actions: [], reasons: [] }),
+    [commit],
   );
 
   const dispatchInternal = useCallback(
     (action: Action, reason: string | null) => {
-      setState((prev) => {
-        if (!prev || prev.gameOver) return prev;
-        const next = applyAction(prev, action);
-        const save = saveRef.current;
-        if (save) {
-          save.actions.push(action);
-          save.reasons.push(reason);
-          persist();
-        }
-        setUiLog((old) => {
-          const added = next.log.slice(prev.log.length);
-          const withReason = added.map((e, i) =>
-            reason && i === 0 ? { ...e, reason } : e,
-          );
-          return [...old, ...withReason];
-        });
-        return next;
+      const current = tableRef.current;
+      const save = saveRef.current;
+      if (!current || !save || current.state.gameOver) return;
+      commit(play(current, action, reason), {
+        config: save.config,
+        actions: [...save.actions, action],
+        reasons: [...save.reasons, reason],
       });
     },
-    [persist],
+    [commit],
   );
 
   const dispatch = useCallback(
@@ -152,12 +157,33 @@ export function useGame(initialSave: SaveData | null): GameStore {
     [dispatchInternal],
   );
 
+  const goBack = useCallback(
+    (index: number) => {
+      const current = tableRef.current;
+      const save = saveRef.current;
+      const target = current?.trail.states[index];
+      if (!current || !save || !target) return;
+      const kept = save.actions.length - (current.trail.states.length - index);
+      commit(
+        {
+          state: target,
+          log: current.log.slice(0, target.log.length),
+          trail: { ...current.trail, states: current.trail.states.slice(0, index) },
+        },
+        {
+          config: save.config,
+          actions: save.actions.slice(0, kept),
+          reasons: save.reasons.slice(0, kept),
+        },
+      );
+    },
+    [commit],
+  );
+
   const resign = useCallback(() => {
     clearSave();
-    saveRef.current = null;
-    setState(null);
-    setUiLog([]);
-  }, []);
+    commit(null, null);
+  }, [commit]);
 
   const setSpeed = useCallback((next: BotSpeed) => {
     setSpeedState(next);
@@ -191,5 +217,16 @@ export function useGame(initialSave: SaveData | null): GameStore {
     return () => window.clearTimeout(timer);
   }, [state, speed, dispatchInternal]);
 
-  return { state, uiLog, humanSeat, startGame, dispatch, resign, speed, setSpeed };
+  return {
+    state,
+    uiLog: table?.log ?? [],
+    humanSeat,
+    startGame,
+    dispatch,
+    trail: table?.trail ?? EMPTY_TRAIL,
+    goBack,
+    resign,
+    speed,
+    setSpeed,
+  };
 }

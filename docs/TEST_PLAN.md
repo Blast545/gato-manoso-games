@@ -191,6 +191,12 @@ One scenario per power:
 - On failure: seed + action log dumped to `selfplay-failures/` for
   deterministic replay; each fixed bug gets a regression test.
 
+## Taking moves back (`undo.test.ts`)
+- Over many random games, returning to any position on the trail matches
+  replaying the shortened action log, byte for byte.
+- Dice, discoveries and passing the move clear the trail; "previous phase" leads
+  to the last position of the phase before.
+
 ## E2E (`e2e/game.spec.ts`, Playwright, iPhone 12 viewport 390×844)
 - Launch built app; new game vs 4 bots (max players); play a complete game
   through the real UI to a declared winner (human moves chosen by a simple
@@ -204,6 +210,8 @@ One scenario per power:
   no clipped names; pointing
   at a region describes it; five player panels fit; declining asks first; a game
   can be left from the menu and resumed.
+- Going back: each step of a turn returns to the one before, single moves undo,
+  and a reload keeps the shortened game. A random seat starts a valid game.
 
 ## UI functions (`ui.test.ts`)
 - Every map, both orientations: adjacent regions share a drawn border,

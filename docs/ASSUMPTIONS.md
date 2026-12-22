@@ -347,3 +347,10 @@ machine-readable, with the ruling adopted. Referenced from `RULES.md` as `[A#]`.
 - **[A60] Multiple simultaneous "once per turn" relics.** Sword + Socks (+
   Doormat reach) may all boost the same single conquest if the player
   controls them; each is consumed for the turn.
+- **[A65] Taking moves back.** The manual says nothing about it; the app lets
+  the human return to any earlier position of their own turn until they collect
+  their coins. A die roll or a discovered Place/Relic is final, and so is every
+  move before it, since going back would allow a second try with knowledge the
+  player should not have. Choosing a race can be taken back although it turns
+  up the next race card: a mis-tap there would cost the whole turn, and the
+  market is replayed identically (`src/engine/undo.ts`).
