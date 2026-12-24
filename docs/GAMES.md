@@ -30,5 +30,4 @@ Games may import from `shared/`. `shared/` never imports a game; only
    `PAGES` in `public/sw.js` (raise `CACHE` there too). TypeScript asks for all
    but the last.
 
-`UPCOMING` in the catalog lists games the main page announces before they work.
 Storage keys start with the game's name; Small World's start with `swu-`.

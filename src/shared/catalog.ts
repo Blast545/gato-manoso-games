@@ -19,16 +19,14 @@ export const GAMES = {
     saveKey: 'swu-save-v1',
     speedKey: 'swu-speed',
   },
-} as const satisfies Record<string, GameInfo>;
-
-/** Shown on the main page, but not playable yet. */
-export const UPCOMING = {
   brass: {
     title: 'Brass: Birmingham',
     blurb: 'Build mills, canals and railways through the Industrial Revolution.',
     players: '2 to 4 players',
+    saveKey: 'brass-save-v1',
+    speedKey: 'brass-speed',
   },
-} as const satisfies Record<string, Pick<GameInfo, 'title' | 'blurb' | 'players'>>;
+} as const satisfies Record<string, GameInfo>;
 
 export type GameId = keyof typeof GAMES;
 

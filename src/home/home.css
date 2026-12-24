@@ -63,7 +63,7 @@
   height: 100%;
   transition: scale 0.5s ease-out;
 }
-.poster:not(.upcoming):hover svg {
+.poster:hover svg {
   scale: 1.03;
 }
 .poster h2 {
