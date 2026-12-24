@@ -208,15 +208,15 @@ export function canLoan(s: GameState, p: number): boolean {
   return incomeLevel(player(s, p).income) - LOAN_LEVELS >= LOWEST_INCOME;
 }
 
-function scoutSets(hand: readonly CardId[]): CardId[][] {
+function scoutActions(hand: readonly CardId[]): Action[] {
   if (hand.length < 3 || hand.some(isWild)) return [];
   const sorted = [...hand].sort();
-  const sets = new Map<string, CardId[]>();
-  for (let a = 0; a < sorted.length; a++) {
-    for (let b = a + 1; b < sorted.length; b++) {
-      for (let c = b + 1; c < sorted.length; c++) {
-        const set = [sorted[a], sorted[b], sorted[c]] as CardId[];
-        sets.set(set.join(), set);
+  const sets = new Map<string, Action>();
+  for (const [a, card] of sorted.entries()) {
+    for (const [b, card2] of sorted.entries()) {
+      if (b <= a) continue;
+      for (const card3 of sorted.slice(b + 1)) {
+        sets.set(`${card} ${card2} ${card3}`, { type: 'scout', card, card2, card3 });
       }
     }
   }
@@ -308,8 +308,7 @@ export function getLegalActions(s: GameState): Action[] {
     if (loan) actions.push({ type: 'loan', card });
     actions.push({ type: 'pass', card });
   }
-  for (const set of scoutSets(me.hand)) actions.push({ type: 'scout', cards: set });
-  return actions;
+  return [...actions, ...scoutActions(me.hand)];
 }
 
 /** Same action, whatever the order of its fields. */
@@ -575,7 +574,7 @@ export function applyLegal(before: GameState, action: Action): GameState {
       finishAction(s);
       break;
     case 'scout':
-      for (const card of action.cards) discardCard(s, card);
+      for (const card of [action.card, action.card2, action.card3]) discardCard(s, card);
       me.hand.push('wildTown', 'wildIndustry');
       say(s, s.chooser, 'scouted for two wild cards');
       finishAction(s);

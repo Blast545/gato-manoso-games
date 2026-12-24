@@ -115,7 +115,7 @@ export type Action =
   | { type: 'develop'; card: CardId; industry: Industry }
   | { type: 'sell'; card: CardId; space: string; merchant: number }
   | { type: 'loan'; card: CardId }
-  | { type: 'scout'; cards: CardId[] }
+  | { type: 'scout'; card: CardId; card2: CardId; card3: CardId }
   | { type: 'pass'; card: CardId }
   /** Go on with the action just taken. */
   | { type: 'moreNetwork'; route: string }

@@ -25,7 +25,7 @@ function candidates(s: GameState, w: Weights): Action[] {
     let worth: number;
     if (action.type === 'scout') {
       key = 'scout';
-      worth = action.cards.reduce((n, c) => n + cardWorth(s, c, w), 0);
+      worth = [action.card, action.card2, action.card3].reduce((n, c) => n + cardWorth(s, c, w), 0);
     } else if ('card' in action) {
       key = JSON.stringify({ ...action, card: null });
       worth = cardWorth(s, action.card, w);

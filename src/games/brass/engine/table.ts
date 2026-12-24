@@ -39,6 +39,6 @@ export function rewind(table: Table, index: number): Table | null {
   return {
     state,
     log: table.log.slice(0, state.log.length),
-    trail: { states: table.trail.states.slice(0, index) },
+    trail: { ...table.trail, states: table.trail.states.slice(0, index) },
   };
 }

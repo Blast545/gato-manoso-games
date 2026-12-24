@@ -23,16 +23,23 @@ export interface Weights {
   money: number;
   /** Rounds of play before the end at which money starts to lose its worth. */
   moneyFade: number;
-  /** Points per pound of income still to be received. */
+  /** Pounds beyond these are worth less, as only so much fits in a turn. */
+  purse: number;
+  /** Worth of a pound received later, next to one in hand. */
   income: number;
   /** Chance to turn over, by how far along a tile is. */
   sellReady: number;
   sellNoBeer: number;
   sellNoRoute: number;
+  /** Rounds before the end of an era at which hopes start to fade. */
+  patience: number;
   coalJoined: number;
   coalAlone: number;
   iron: number;
+  /** Chance that a player's first barrels are drunk, and what remains of it for each more. */
   beer: number;
+  beerGlut: number;
+  beerGlutRail: number;
   /** Part of a link's possible points counted before the tiles turn over. */
   linkHope: number;
   linkEmpty: number;
@@ -47,14 +54,18 @@ export interface Weights {
 export const WEIGHTS: Weights = {
   money: 0.3,
   moneyFade: 5,
-  income: 0.22,
+  purse: 30,
+  income: 0.8,
   sellReady: 0.85,
   sellNoBeer: 0.5,
   sellNoRoute: 0.25,
+  patience: 3,
   coalJoined: 0.75,
   coalAlone: 0.35,
   iron: 0.85,
-  beer: 0.75,
+  beer: 0.85,
+  beerGlut: 0.6,
+  beerGlutRail: 0.8,
   linkHope: 0.5,
   linkEmpty: 0.25,
   progress: 0.8,
@@ -93,7 +104,16 @@ function turnChance(s: GameState, w: Weights, id: string, tile: Tile, beer: Set<
     return barrels >= spec.beer ? w.sellReady : w.sellNoBeer;
   }
   if (tile.industry === 'iron') return w.iron;
-  if (tile.industry === 'brewery') return w.beer;
+  if (tile.industry === 'brewery') {
+    let ahead = 0;
+    for (const at of beer) {
+      const other = must(s.tiles[at], 'brewery');
+      if (other.owner === tile.owner && (other.level < tile.level || (other.level === tile.level && at < id))) {
+        ahead += 1;
+      }
+    }
+    return w.beer * (s.era === 'canal' ? w.beerGlut : w.beerGlutRail) ** ahead;
+  }
   const joined = reach(s, [spaceOf(id).place]);
   return [...joined.keys()].some(isMerchantTown) || joined.size > 3 ? w.coalJoined : w.coalAlone;
 }
@@ -104,11 +124,18 @@ function playerValue(s: GameState, p: number, w: Weights, beer: Set<string>): nu
   const active = playsAgain(s, p, left.era);
   const canal = s.era === 'canal';
   // A pound is only good for what can still be built with it.
-  const pound = w.money * Math.min(1, (left.game + (active ? 0.5 : 0)) / w.moneyFade);
+  const poundAt = (rounds: number): number => w.money * Math.min(1, rounds / w.moneyFade);
+  const now = left.game + (active ? 0.6 : 0);
+  let future = 0;
+  for (let rounds = left.game; rounds > 0; rounds--) future += poundAt(rounds);
   const incomeAt = (space: number): number =>
-    incomeLevel(Math.min(INCOME_MAX, space)) * left.game * w.income * Math.min(1, left.game / 4);
+    incomeLevel(Math.min(INCOME_MAX, space)) * future * w.income;
+  const purse = (money: number): number =>
+    Math.min(money, w.purse) +
+    0.5 * Math.min(Math.max(money - w.purse, 0), w.purse) +
+    0.1 * Math.max(money - 2 * w.purse, 0);
 
-  let value = me.vp + me.money * pound + incomeAt(me.income);
+  let value = me.vp + purse(me.money) * poundAt(now) + incomeAt(me.income);
   // Going under costs tiles and points.
   const next = me.money + incomeLevel(me.income);
   if (next < 0) value += next;
@@ -121,8 +148,9 @@ function playerValue(s: GameState, p: number, w: Weights, beer: Set<string>): nu
       chance = turnChance(s, w, id, tile, beer);
       if (spec.stock > 0) chance += (1 - chance) * (1 - tile.stock / spec.stock) * 0.6;
       // Time runs out, unless the tile stays for the next era.
-      if (!playsAgain(s, tile.owner, left.era)) chance *= canal && tile.level > 1 ? 0.5 : 0.05;
-      else if (left.era < 2 && !(canal && tile.level > 1)) chance *= 0.75;
+      const stays = canal && tile.level > 1;
+      if (!playsAgain(s, tile.owner, left.era)) chance *= stays ? 0.5 : 0.05;
+      else chance *= Math.max(stays ? 0.6 : 0, Math.min(1, (left.era + 1) / w.patience));
     }
     expected.set(id, chance);
     if (tile.owner !== p) continue;
