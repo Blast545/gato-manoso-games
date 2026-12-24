@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import { Dialog } from '../../../shared/ui/Dialog';
 import type { TableProps } from '../../../shared/ui/gameUi';
-import { cellsOf, gain, getLegalActions, shoreline } from '../engine/actions';
+import { cellsOf, crowds, gain, getLegalActions, shoreline } from '../engine/actions';
 import type { Place } from '../engine/actions';
 import type { Animal, Shape } from '../engine/data';
-import { scoreLand } from '../engine/scoring';
+import { standings } from '../engine/scoring';
 import type { Action, GameState, Land } from '../engine/types';
 import type { Sierra } from '../rules';
 import { Defs, Firefly } from './art/Hexes';
@@ -35,7 +35,9 @@ interface Draft {
   settling?: Animal;
   /** Taking land and animals from different places. */
   mix?: { land: number | null; animal: number | null };
-  /** Moving an animal: null until one is picked. */
+  /** Places on the trail that are to get new animals. */
+  renew?: number[];
+  /** Moving an animal, in edition 1: null until one is picked. */
   moving?: string | null;
 }
 
@@ -51,10 +53,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   const [menu, setMenu] = useState(false);
   const [draft, setDraft] = useState<Draft>({});
   const legal = useMemo(() => (myMove ? getLegalActions(state) : []), [state, myMove]);
-  const scores = useMemo(
-    () => state.players.map((p) => scoreLand(p.land, state.goals, p.fireflies)),
-    [state],
-  );
+  const scores = useMemo(() => standings(state), [state]);
   const recent = useRecent(state, viewed);
 
   // Whoever has to act needs to see their own land.
@@ -92,7 +91,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
     return NOTHING;
   }, [mine, myMove, state, places, land, draft.moving, gains, legal]);
 
-  const { laying, mix, moving } = draft;
+  const { laying, mix, renew, moving } = draft;
   const ghost: Ghost | null =
     laying && state.piece && mine ? { cells: cellsOf(state.piece.shape, laying.way.place), tiles: state.piece.tiles } : null;
 
@@ -172,6 +171,22 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
     }
     switch (state.phase) {
       case 'take':
+        if (renew) {
+          const chosen = renew.length > 0;
+          return (
+            <Prompt title="Who should go?" detail="You can’t undo this.">
+              {cancel}
+              <button
+                className="primary"
+                disabled={!chosen}
+                onClick={() => act({ type: 'renew', lots: [...renew].sort() })}
+                data-testid="renew-now"
+              >
+                Exchange <Cost />
+              </button>
+            </Prompt>
+          );
+        }
         return mix ? (
           <Prompt title="Choose any land and any animals" detail="Mixing costs a firefly.">
             {cancel}
@@ -185,6 +200,23 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
             >
               Mix <Cost />
             </button>
+            {state.edition === 2 && (
+              <button
+                disabled={!legal.some((a) => a.type === 'renew')}
+                onClick={() => setDraft({ renew: [] })}
+                data-testid="renew"
+              >
+                New animals <Cost />
+              </button>
+            )}
+            {crowds(state).map(
+              (a) =>
+                legal.some((b) => b.type === 'disperse' && b.animal === a) && (
+                  <button key={a} onClick={() => act({ type: 'disperse', animal: a })} data-testid="disperse">
+                    Exchange all {ANIMAL_NAME[a].toLowerCase()}s for free
+                  </button>
+                ),
+            )}
           </Prompt>
         );
       case 'place':
@@ -270,7 +302,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   const showTrail = !over && (!myMove || state.phase === 'take');
   const log = <Log entries={store.uiLog} state={state} />;
   const score = scores[viewed];
-  const goals = score && <Goals goals={state.goals} score={score} />;
+  const goals = score && <Goals goals={state.goals} score={score} alone={state.players.length === 1} />;
 
   return (
     <div className="game">
@@ -387,6 +419,10 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
                 mixing={mix !== undefined}
                 land={mix?.land ?? null}
                 animal={mix?.animal ?? null}
+                leaving={renew ?? null}
+                onLeave={(i) =>
+                  setDraft({ renew: renew?.includes(i) ? renew.filter((j) => j !== i) : [...(renew ?? []), i] })
+                }
                 onPair={(i) => act({ type: 'take', piece: i, animal: i })}
                 onLand={(i) => pickMix({ land: i })}
                 onAnimal={(i) => pickMix({ animal: i })}

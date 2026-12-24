@@ -1,17 +1,19 @@
 // Chooses a move by its points and by what it makes possible later. Taking
 // land is judged by the best way to use it, first the piece and then its animals.
 
-import { applyLegal, current, getLegalActions, homesFor, placements, withAnimal, withPiece } from '../engine/actions';
+import { applyLegal, crowds, current, getLegalActions, homesFor, placements, withAnimal, withPiece } from '../engine/actions';
 import type { Place } from '../engine/actions';
 import { ANIMALS, HABITATS } from '../engine/data';
 import type { Animal, Habitat, Piece } from '../engine/data';
 import { neighbors } from '../engine/hex';
-import { scoreLand } from '../engine/scoring';
-import type { Goals } from '../engine/scoring';
+import { rivalsOf, scoreLand } from '../engine/scoring';
+import type { Goals, Rivals } from '../engine/scoring';
 import type { Action, GameState, Land } from '../engine/types';
 
-/** What a firefly is worth while there are turns left to spend it in. */
-const FIREFLY = 1.4;
+/** What a firefly is worth at the start, on top of its points at the end. */
+const SPENDING = 0.9;
+/** With fireflies to spare, animals that bring less than this are exchanged. */
+const MEAGER = 2.5;
 /** A free home that some animal could still use well. */
 const ROOM = 0.35;
 /** A side where an area can still grow. */
@@ -21,15 +23,22 @@ const WIDTH = 6;
 
 interface Outlook {
   goals: Goals;
+  rivals: Rivals;
   /** From 1 at the start to 0 in the last round. */
   future: number;
+  /** The value of a firefly now. */
+  firefly: number;
 }
 
-const outlook = (s: GameState): Outlook => ({ goals: s.goals, future: 1 - s.round / s.rounds });
+function outlook(s: GameState): Outlook {
+  const future = 1 - s.round / s.rounds;
+  const firefly = (s.edition === 1 ? 0.5 : 1) + SPENDING * future;
+  return { goals: s.goals, rivals: rivalsOf(s, s.chooser), future, firefly };
+}
 
-function worth(land: Land, fireflies: number, { goals, future }: Outlook): number {
-  const { total } = scoreLand(land, goals, 0);
-  let value = total + fireflies * (0.5 + (FIREFLY - 0.5) * future);
+function worth(land: Land, fireflies: number, { goals, rivals, future, firefly }: Outlook): number {
+  const { total } = scoreLand(land, goals, 0, rivals);
+  let value = total + fireflies * firefly;
   if (future === 0) return value;
   const open = new Map<Habitat, number>(HABITATS.map((h) => [h, 0]));
   const room = new Map<Animal, number>(ANIMALS.map((a) => [a, 0]));
@@ -99,7 +108,7 @@ export function chooseAction(s: GameState): Action {
       );
       // The same animals waiting twice need to be looked at only once.
       const seen = new Map<string, number>();
-      choice = best(legal, (a) => {
+      const top = best(legal, (a) => {
         if (a.type !== 'take') return -Infinity;
         const [from, other] = [s.lots[a.piece], s.lots[a.animal]];
         if (!from || !other) return -Infinity;
@@ -110,8 +119,10 @@ export function chooseAction(s: GameState): Action {
           seen.set(key, value);
         }
         const left = fireflies + from.fireflies - (a.piece === a.animal ? 0 : 1);
-        return value + left * (0.5 + (FIREFLY - 0.5) * view.future);
-      })?.item;
+        return value + left * view.firefly;
+      });
+      choice = top?.item;
+      if (choice?.type === 'take' && s.edition === 2) choice = otherAnimals(s, choice, places, view) ?? choice;
       break;
     }
     case 'place': {
@@ -145,6 +156,24 @@ export function chooseAction(s: GameState): Action {
   const fallback = legal[0];
   if (!choice && !fallback) throw new Error('no legal action');
   return choice ?? (fallback as Action);
+}
+
+/** Whether to have other animals on the trail before taking what looks best now. */
+function otherAnimals(
+  s: GameState,
+  { piece, animal }: Extract<Action, { type: 'take' }>,
+  places: readonly Land[][],
+  view: Outlook,
+): Action | null {
+  const wanted = s.lots[animal]?.animals ?? [];
+  // A crowd that is not wanted can only make way for something better.
+  const crowd = crowds(s).find((a) => !wanted.includes(a));
+  if (crowd && !s.moved) return { type: 'disperse', animal: crowd };
+  if (current(s).fireflies < 2 || view.future === 0) return null;
+  const lands = places[piece] ?? [];
+  const value = (animals: readonly Animal[]): number =>
+    Math.max(...lands.map((l) => settledWorth(l, animals, 0, view)));
+  return value(wanted) - value([]) < MEAGER ? { type: 'renew', lots: s.lots.map((_, i) => i) } : null;
 }
 
 function isWorthwhile(s: GameState, a: Action, view: Outlook): boolean {

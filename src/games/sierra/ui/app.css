@@ -359,6 +359,10 @@ button.primary {
   justify-content: space-between;
   list-style: none;
 }
+.lead {
+  color: var(--muted);
+  font-size: 0.85em;
+}
 .areas li {
   display: flex;
   align-items: center;
@@ -502,6 +506,7 @@ button.primary {
 .part + .part {
   flex: none;
 }
+.lot.active,
 .part.active {
   background: var(--gold);
   border-style: solid;

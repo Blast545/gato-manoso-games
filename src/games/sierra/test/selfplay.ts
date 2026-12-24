@@ -10,7 +10,7 @@ import type { Action, GameConfig, GameState } from '../engine/types';
 import { getVisibleState } from '../engine/visibility';
 import { chooseAction } from '../bots/heuristic';
 
-export const configFor = (players: number, seed: number, pieces: 2 | 3 | 4 = 3): GameConfig => ({
+export const configFor = (players: number, seed: number, pieces: GameConfig['pieces'] = 'triangles'): GameConfig => ({
   seed,
   pieces,
   players: Array.from({ length: players }, (_, i) => ({ name: `P${i + 1}`, controller: 'bot' })),
@@ -55,7 +55,7 @@ export function playGame(
   players: number,
   seed: number,
   choose: Chooser,
-  pieces: 2 | 3 | 4 = 3,
+  pieces: GameConfig['pieces'] = 'triangles',
 ): { state: GameState; actions: Action[] } {
   let state = createInitialState(configFor(players, seed, pieces), seed);
   const actions: Action[] = [];

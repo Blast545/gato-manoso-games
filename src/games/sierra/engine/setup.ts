@@ -37,8 +37,8 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     rng = next;
     return value;
   };
-  const { pieces = 3 } = config;
-  const edition = pieces === 3 ? EDITION : OLD_EDITIONS[pieces];
+  const { pieces = 'triangles' } = config;
+  const edition = pieces === 'triangles' ? EDITION : OLD_EDITIONS[pieces];
   const old = pieces === 2;
   const first = draw(n);
   const goals = Object.fromEntries(ANIMALS.map((a) => [a, draw(3)])) as Goals;
@@ -49,6 +49,7 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
   );
   const state: GameState = {
     config,
+    edition: pieces === 'triangles' ? 2 : 1,
     rng: r2,
     round: 1,
     rounds: edition.rounds,
@@ -85,6 +86,22 @@ export function refill(s: GameState, company = s.lots[0]?.animals.length ?? COMP
     shuffleBag(s);
     for (const lot of s.lots) lot.animals = draw(s, company);
   }
+}
+
+/** New animals in place of some on the trail, which return to the bag afterwards. Changes `s`. */
+export function replaceAnimals(s: GameState, leaves: (animal: Animal, lot: number) => boolean): void {
+  const gone: Animal[] = [];
+  s.lots = s.lots.map((lot, i) => ({
+    ...lot,
+    animals: lot.animals.map((animal) => {
+      if (!leaves(animal, i)) return animal;
+      gone.push(animal);
+      return draw(s, 1)[0] ?? animal;
+    }),
+  }));
+  s.bag.push(...gone);
+  shuffleBag(s);
+  refill(s);
 }
 
 /** Take animals out of the bag. Changes `s`. */

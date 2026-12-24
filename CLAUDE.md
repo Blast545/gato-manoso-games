@@ -72,7 +72,7 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - Our own design: names, goals, numbers, wording and art are original and must stay so. `docs/sierra/RULES.md` is the spec.
 - `engine/scoring.ts` holds the fifteen goals. A goal's `text` is what players read, and its `example` is drawn in the game and tested, so change the three together.
 - `ui/laying.ts` turns taps into a placement by filtering the legal ones. The points shown on the map come from `gain` in `engine/actions.ts`.
-- `engine/legacy.ts` keeps games playable that began with pieces of two or four hexagons: they use the same rules with their own pieces, and `rules.ts` translates the oldest positions.
+- `engine/legacy.ts` keeps games playable that began before every piece was a triangle: they have their own pieces and, where `state.edition` is 1, the earlier rules. `rules.ts` brings stored positions up to date.
 - Tests: `npx vitest run src/games/sierra`, `npx playwright test src/games/sierra`.
 
 ### Moonwrack

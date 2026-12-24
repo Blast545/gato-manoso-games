@@ -1,11 +1,11 @@
 // The rules: which moves are legal and what they do. applyAction is the only
 // way a position changes, and it never changes the one it is given.
 
-import { SHAPES } from './data';
+import { ANIMALS, CROWD, SHAPES } from './data';
 import type { Animal, Piece, Shape } from './data';
 import { hexOf, keyOf, neighbors, rotated } from './hex';
-import { scoreLand } from './scoring';
-import { refill, shuffleBag } from './setup';
+import { rivalsOf, scoreLand, standings } from './scoring';
+import { refill, replaceAnimals, shuffleBag } from './setup';
 import type { Action, GameState, Land, Player } from './types';
 
 export function cloneState(s: GameState): GameState {
@@ -73,16 +73,30 @@ export function homesFor(land: Land, animal: Animal): string[] {
   });
 }
 
+/** The kinds of which there are too many on the trail. */
+export const crowds = (s: GameState): Animal[] =>
+  ANIMALS.filter((a) => s.lots.flatMap((l) => l.animals).filter((b) => b === a).length >= CROWD);
+
+/** Every choice of one or more of these, in rising order. */
+const choices = (items: readonly number[]): number[][] =>
+  items.reduce<number[][]>((all, i) => [...all, ...all.map((c) => [...c, i])], [[]]).slice(1);
+
 export function getLegalActions(s: GameState): Action[] {
   if (s.phase === 'over') return [];
   const { land, fireflies } = current(s);
   switch (s.phase) {
     case 'take':
-      return s.lots.flatMap((_, piece) =>
-        s.lots.flatMap((__, animal): Action[] =>
-          piece === animal || fireflies > 0 ? [{ type: 'take', piece, animal }] : [],
+      return [
+        ...s.lots.flatMap((_, piece) =>
+          s.lots.flatMap((__, animal): Action[] =>
+            piece === animal || fireflies > 0 ? [{ type: 'take', piece, animal }] : [],
+          ),
         ),
-      );
+        ...(s.edition === 1 || s.moved ? [] : crowds(s).map((animal): Action => ({ type: 'disperse', animal }))),
+        ...(s.edition === 1 || fireflies === 0
+          ? []
+          : choices(s.lots.map((_, i) => i)).map((lots): Action => ({ type: 'renew', lots }))),
+      ];
     case 'place':
       return s.piece ? placements(land, s.piece.shape) : [];
     case 'settle':
@@ -92,7 +106,7 @@ export function getLegalActions(s: GameState): Action[] {
       ]);
     case 'end':
       return [
-        ...(s.moved || fireflies === 0
+        ...(s.edition === 2 || s.moved || fireflies === 0
           ? []
           : Object.keys(land).flatMap((from) => {
               const animal = land[from]?.animal;
@@ -163,6 +177,16 @@ export function applyLegal(state: GameState, action: Action): GameState {
       say(`took ${listed(habitats)} with ${company(s.animals)}`);
       break;
     }
+    case 'renew':
+      me.fireflies -= 1;
+      replaceAnimals(s, (_, lot) => action.lots.includes(lot));
+      say(`called new animals to ${action.lots.length === 1 ? 'one place' : `${action.lots.length} places`} for a firefly`);
+      break;
+    case 'disperse':
+      replaceAnimals(s, (animal) => animal === action.animal);
+      s.moved = true;
+      say(`sent the crowd of ${action.animal}s away`);
+      break;
     case 'place':
       if (!s.piece) throw new Error('nothing to lay');
       me.land = withPiece(me.land, s.piece, action);
@@ -230,7 +254,7 @@ function endTurn(s: GameState): void {
   if (s.chooser === s.first) {
     if (s.round === s.rounds) {
       s.phase = 'over';
-      s.scores = s.players.map((p) => scoreLand(p.land, s.goals, p.fireflies));
+      s.scores = standings(s);
       s.log.push({ player: null, text: 'The sierra is settled' });
       return;
     }
@@ -238,15 +262,15 @@ function endTurn(s: GameState): void {
     s.log.push({ player: null, text: `Round ${s.round}` });
   }
   s.phase = 'take';
-  // A firefly joins the lot that has waited longest, unless it has one. Alone, nobody else moves
-  // the trail along, so a lot that has one leaves instead.
+  // Alone, nobody else moves the trail along, so the lot that has waited longest leaves. In
+  // edition 1 a firefly joins it first, and in company only that happens.
   const front = s.lots[0];
-  if (front && s.players.length === 1 && front.fireflies > 0) {
+  if (front && s.players.length === 1 && (s.edition === 2 || front.fireflies > 0)) {
     s.lots.shift();
     s.stack.unshift(front.piece);
     s.bag.push(...front.animals);
     shuffleBag(s);
-  } else if (front) {
+  } else if (front && s.edition === 1) {
     front.fireflies = 1;
   }
   refill(s);
@@ -254,7 +278,8 @@ function endTurn(s: GameState): void {
 
 /** The points a move adds to the land of the player on turn, for hints on the map. */
 export function gain(s: GameState, action: Action): number {
+  const rivals = rivalsOf(s, s.chooser);
   const worth = (at: GameState): number =>
-    scoreLand(at.players[s.chooser]?.land ?? {}, s.goals, 0).total;
+    scoreLand(at.players[s.chooser]?.land ?? {}, s.goals, 0, rivals).total;
   return worth(applyLegal(s, action)) - worth(s);
 }

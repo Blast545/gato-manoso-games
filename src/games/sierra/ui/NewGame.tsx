@@ -29,7 +29,7 @@ export function NewGame({
       { name: name.trim() || 'You', controller: 'human' },
       ...BOT_NAMES.slice(0, bots).map((bot) => ({ name: bot, controller: 'bot' as const })),
     ];
-    const config: GameConfig = { players, seed, pieces: 3 };
+    const config: GameConfig = { players, seed, pieces: 'triangles' };
     onStart(config);
   };
 

@@ -5,7 +5,7 @@
 import { ANIMALS, HABITATS } from './data';
 import type { Animal, Habitat } from './data';
 import { distance, neighbors } from './hex';
-import type { Land } from './types';
+import type { GameState, Land } from './types';
 
 export interface Goal {
   name: string;
@@ -251,10 +251,12 @@ export const GOALS: Record<Animal, readonly [Goal, Goal, Goal]> = {
 export interface Score {
   /** The size of the largest area of each habitat. */
   habitats: Record<Habitat, number>;
-  /** The smallest of these, which counts twice. */
-  balance: number;
+  /** For having the largest of all players: LEAD, or 1 for each who shares it. */
+  leads?: Record<Habitat, number>;
+  /** Only in edition 1: the smallest area, which counts twice. */
+  balance?: number;
   animals: Record<Animal, number>;
-  /** One point for every two left over. */
+  /** One point for each left over, in edition 1 for every two. */
   fireflies: number;
   total: number;
 }
@@ -273,8 +275,16 @@ export const animalPoints = (land: Land, animal: Animal, goals: Goals): number =
 const perKey = <K extends string>(keys: readonly K[], value: (key: K) => number): Record<K, number> =>
   Object.fromEntries(keys.map((k) => [k, value(k)])) as Record<K, number>;
 
+/** Points for the largest area of a habitat among all players. */
+export const LEAD = 3;
+/** Playing alone, the areas to beat. */
+export const LONE_RIVAL = 7;
+
+/** The largest area of each habitat that any other player has; null in edition 1, where it does not matter. */
+export type Rivals = Record<Habitat, number> | null;
+
 /** `left`: the fireflies not spent. */
-export function scoreLand(land: Land, goals: Goals, left: number): Score {
+export function scoreLand(land: Land, goals: Goals, left: number, rivals: Rivals): Score {
   // One pass over the land, because bots score thousands of lands per move.
   const cells = Object.fromEntries(HABITATS.map((h) => [h, [] as string[]])) as Record<Habitat, string[]>;
   const homes = Object.fromEntries(ANIMALS.map((a) => [a, [] as string[]])) as Record<Animal, string[]>;
@@ -283,18 +293,37 @@ export function scoreLand(land: Land, goals: Goals, left: number): Score {
     if (cell?.habitat) cells[cell.habitat].push(key);
     if (cell?.animal) homes[cell.animal].push(key);
   }
-  const habitats = perKey(HABITATS, (h) => Math.max(0, ...groups(cells[h]).map((g) => g.length)));
+  const habitats = perKey(HABITATS, (h) => largest(cells[h]));
   const animals = perKey(ANIMALS, (a) => goalPoints(land, a, homes[a], goals));
-  const balance = Math.min(...Object.values(habitats));
-  const fireflies = Math.floor(left / 2);
-  const total =
-    sum(Object.values(habitats), (n) => n) + balance + sum(Object.values(animals), (n) => n) + fireflies;
-  return { habitats, balance, animals, fireflies, total };
+  const base = sum(Object.values(habitats), (n) => n) + sum(Object.values(animals), (n) => n);
+  if (!rivals) {
+    const balance = Math.min(...Object.values(habitats));
+    const fireflies = Math.floor(left / 2);
+    return { habitats, balance, animals, fireflies, total: base + balance + fireflies };
+  }
+  const leads = perKey(HABITATS, (h) => (habitats[h] > rivals[h] ? LEAD : habitats[h] === rivals[h] ? 1 : 0));
+  const total = base + sum(Object.values(leads), (n) => n) + left;
+  return { habitats, leads, animals, fireflies: left, total };
 }
 
-/** The players with the best score; the better balance breaks a tie. */
+const largest = (cells: readonly string[]): number => Math.max(0, ...groups(cells).map((g) => g.length));
+
+/** What this player's areas are compared with. */
+export function rivalsOf(s: Pick<GameState, 'edition' | 'players'>, player: number): Rivals {
+  if (s.edition === 1) return null;
+  const others = s.players.filter((_, i) => i !== player);
+  return perKey(HABITATS, (h) =>
+    others.length === 0 ? LONE_RIVAL : Math.max(...others.map((p) => largest(cellsOf(p.land, h)))),
+  );
+}
+
+/** Everybody's score as things stand. */
+export const standings = (s: GameState): Score[] =>
+  s.players.map((p, i) => scoreLand(p.land, s.goals, p.fireflies, rivalsOf(s, i)));
+
+/** The players with the best score. More fireflies break a tie, in edition 1 the larger smallest area. */
 export function winners(scores: readonly Score[]): number[] {
-  const rank = (s: Score): number => s.total * 100 + s.balance;
+  const rank = (s: Score): number => s.total * 100 + (s.balance ?? s.fireflies);
   const best = Math.max(...scores.map(rank));
   return scores.flatMap((s, i) => (rank(s) === best ? [i] : []));
 }

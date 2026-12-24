@@ -1,4 +1,4 @@
-// A game that began when land came in twos or fours must go on, saved here or in a room.
+// A game that began before every piece was a triangle must go on, saved here or in a room.
 
 import { describe, expect, it } from 'vitest';
 import { applyAction } from '../engine/actions';
@@ -7,11 +7,13 @@ import type { Action, GameConfig, GameState } from '../engine/types';
 import { rules } from '../rules';
 import fourGame from './four-game.json';
 import oldGame from './old-game.json';
+import threeGame from './three-game.json';
 
 describe.each([
   // Games of two did not say so; the page adds it to them.
   { name: 'twos', config: { ...oldGame.config, pieces: 2 }, game: oldGame, shapes: ['pair'], rounds: 16 },
   { name: 'fours', config: fourGame.config, game: fourGame, shapes: ['diamond', 'wave', 'arch', 'star'], rounds: 9 },
+  { name: 'threes of any shape', config: threeGame.config, game: threeGame, shapes: ['row', 'bend', 'clover'], rounds: 10 },
 ])('a game from when land came in $name', ({ config, game, shapes, rounds }) => {
   const actions = game.actions as Action[];
   const stored = game.round.state as unknown as GameState;

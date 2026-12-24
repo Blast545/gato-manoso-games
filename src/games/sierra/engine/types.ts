@@ -13,8 +13,8 @@ export interface PlayerConfig {
 export interface GameConfig {
   players: PlayerConfig[];
   seed: number;
-  /** Hexagons per piece. Solo games name it since there are three editions; 3 when missing. */
-  pieces?: 2 | 3 | 4;
+  /** Solo games name their pieces, older ones by the number of hexagons; triangles when missing. */
+  pieces?: 'triangles' | 2 | 3 | 4;
 }
 
 export interface Cell {
@@ -52,6 +52,8 @@ export type Phase = 'take' | 'place' | 'settle' | 'end' | 'over';
 
 export interface GameState {
   config: GameConfig;
+  /** 1: the rules from before every piece was a triangle, see legacy.ts. */
+  edition: 1 | 2;
   rng: RngState;
   /** From 1. */
   round: number;
@@ -61,7 +63,7 @@ export interface GameState {
   phase: Phase;
   first: number;
   chooser: number;
-  /** An animal was already moved this turn. */
+  /** What can be done once per turn is done: sending a crowd back, or in edition 1 moving an animal. */
   moved: boolean;
   players: Player[];
   /** The scoring goal in play for each animal. */
@@ -88,7 +90,11 @@ export type Action =
   /** The first animal in hand when none is named, as in older games. */
   | { type: 'settle'; at: string; animal?: Animal }
   | { type: 'release'; animal?: Animal }
-  /** Costs a firefly. */
+  /** New animals for these lots, in rising order. Costs a firefly. */
+  | { type: 'renew'; lots: number[] }
+  /** New animals in place of all of this kind on the trail, for free when they are a crowd. */
+  | { type: 'disperse'; animal: Animal }
+  /** Only in edition 1. Costs a firefly. */
   | { type: 'move'; from: string; to: string }
   | { type: 'endTurn' };
 

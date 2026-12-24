@@ -63,9 +63,11 @@ export function Trail({
   mixing,
   land,
   animal,
+  leaving,
   onPair,
   onLand,
   onAnimal,
+  onLeave,
 }: {
   state: GameState;
   /** The player may choose now. */
@@ -74,9 +76,12 @@ export function Trail({
   mixing: boolean;
   land: number | null;
   animal: number | null;
+  /** Choosing places that get new animals: those chosen so far. */
+  leaving: readonly number[] | null;
   onPair: (index: number) => void;
   onLand: (index: number) => void;
   onAnimal: (index: number) => void;
+  onLeave: (index: number) => void;
 }): JSX.Element {
   return (
     <div className={mixing ? 'trail mixing' : 'trail'} data-testid="trail">
@@ -109,6 +114,21 @@ export function Trail({
                 <Company animals={lot.animals} />
               </button>
             </div>
+          );
+        }
+        if (leaving) {
+          return (
+            <button
+              key={i}
+              className={leaving.includes(i) ? 'lot active' : 'lot'}
+              aria-pressed={leaving.includes(i)}
+              aria-label={animalNames(lot.animals)}
+              onClick={() => onLeave(i)}
+              data-testid={`leave-${i}`}
+            >
+              <PieceArt piece={lot.piece} />
+              <Company animals={lot.animals} />
+            </button>
           );
         }
         return (

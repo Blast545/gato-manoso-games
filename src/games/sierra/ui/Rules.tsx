@@ -1,8 +1,8 @@
 // How to play, in the app's own words. docs/sierra/RULES.md has the finer points.
 
 import type { JSX } from 'react';
-import { ANIMALS, HABITATS, ROUNDS, residents } from '../engine/data';
-import { GOALS } from '../engine/scoring';
+import { ANIMALS, CROWD, HABITATS, ROUNDS, residents } from '../engine/data';
+import { GOALS, LEAD, LONE_RIVAL } from '../engine/scoring';
 import { AnimalIcon, Defs, Firefly, HabitatIcon } from './art/Hexes';
 import { GoalText } from './Goals';
 import { ANIMAL_NAME, HABITAT_NAME } from './looks';
@@ -26,7 +26,7 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
         <h2>Your turn</h2>
         <ol>
           <li>
-            <b>Take land</b> from the trail: three hexes in one piece, and the two animals that come with it.
+            <b>Take land</b> from the trail: a triangle of three hexes, and the two animals that come with it.
           </li>
           <li>
             <b>Lay the land</b> so that it touches yours. Any habitat may lie beside any other.
@@ -37,7 +37,7 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
             animal, let it go.
           </li>
         </ol>
-        <p>Until you end your turn, you can take everything back.</p>
+        <p>Until you end your turn, you can take all of this back.</p>
 
         <h2>Who lives where</h2>
         <ul className="homes">
@@ -61,27 +61,22 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
         <h2>
           Fireflies <Firefly />
         </h2>
-        <p>You start with one. You get more in two ways:</p>
-        <ul>
-          <li>
-            After every turn, a firefly joins the land that has waited longest, if it has none. Take that
-            land and the firefly is yours.
-          </li>
-          <li>
-            Some pictures have a firefly beside them. That is a <b>den</b>: settle the animal there from the
-            trail and you gain the firefly.
-          </li>
-        </ul>
-        <p>A firefly pays for one of these:</p>
+        <p>
+          You start with one. Some pictures have another beside them. That is a <b>den</b>: settle the animal
+          there and you gain the firefly. When you take land, a firefly pays for either of these:
+        </p>
         <ul>
           <li>
             <b>Mix:</b> take the land from one place on the trail and the animals from another.
           </li>
           <li>
-            <b>Move an animal:</b> at the end of your turn, move one of your animals to another free hex
-            with its picture. Once per turn.
+            <b>New animals:</b> send away the animals at any places you choose, and others come.
           </li>
         </ul>
+        <p>
+          When the trail has {CROWD} or more of one animal, you may exchange all of these for free, once per
+          turn. New animals are for everyone to see, so calling them can’t be undone.
+        </p>
 
         <h2>Points</h2>
         <ul>
@@ -89,25 +84,27 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
             <b>Animals:</b> each kind has one goal per game, drawn from the fifteen below.
           </li>
           <li>
-            <b>Habitats:</b> your largest connected area of each habitat scores 1 point per hex. The smallest
-            of these five scores again, so don’t neglect any.
+            <b>Habitats:</b> your largest connected area of each habitat scores 1 point per hex. If it is the
+            largest of all players, you get {LEAD} more. Players who share the lead get 1 more each.
           </li>
           <li>
-            <b>Fireflies:</b> 1 point for every two you have left.
+            <b>Fireflies:</b> 1 point for each one you have left.
           </li>
         </ul>
-        <p>If players tie, the one whose smallest area is larger wins.</p>
+        <p>If players tie, the one with more fireflies wins.</p>
 
         <h2>Playing alone</h2>
         <p>
-          The land that has waited longest gets its firefly as usual. If it is still there a turn later, it
-          leaves the trail. Try to reach 95 points.
+          After each of your turns, the land that has waited longest leaves the trail with its animals. An area
+          of more than {LONE_RIVAL} hexes earns the {LEAD} extra points, and one of exactly {LONE_RIVAL} earns
+          1. Try to reach 95 points.
         </p>
 
         <h2>All goals</h2>
         <div className="goals">
           {ANIMALS.flatMap((a) => GOALS[a].map((_, i) => <GoalText key={`${a}${i}`} animal={a} index={i} />))}
         </div>
+        <p className="muted">A game that began before all land was triangles goes on with its earlier rules.</p>
       </article>
     </div>
   );
