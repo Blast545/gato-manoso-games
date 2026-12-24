@@ -1,4 +1,4 @@
-// The first choice: a wrecker, and three of eight curios to start with.
+// The first choice: a wrecker, and four of nine curios to start with.
 
 import { useState } from 'react';
 import type { JSX } from 'react';
@@ -33,7 +33,7 @@ export function Pack({
             ))}
           </div>
           <h2>Choose {KEEP} curios to start with</h2>
-          <p className="muted">The other five wait in your satchel. You draw one each hour.</p>
+          <p className="muted">The others wait in your satchel. You draw one each hour.</p>
           <div className="tiles">
             {player.hand.map((id) => (
               <CardTile

@@ -46,10 +46,12 @@ const PICKS = {
   snowglobe: 'globe',
   seedjar: 'covered-jar',
   spyglass: 'spyglass',
+  barnacles: 'triple-shells',
+  jester: 'clownfish',
+  windmill: 'windmill',
+  parasol: 'umbrella',
   // Figureheads
   hound: 'hound',
-  swan: 'swan',
-  stag: 'stag-head',
   owl: 'owl',
   lioness: 'lion',
   twins: 'double-face-mask',
@@ -65,15 +67,12 @@ const PICKS = {
   storm: 'lightning-tear',
   rag: 'swap-bag',
   guide: 'compass',
+  cook: 'fish-cooked',
   keeper: 'lighthouse',
   // The table
-  storms: 'wave-strike',
-  draw: 'card-draw',
   hand: 'knapsack',
   shore: 'lighthouse',
   log: 'scroll-quill',
-  ward: 'umbrella',
-  wake: 'ringing-bell',
 };
 
 const file = process.argv[2];

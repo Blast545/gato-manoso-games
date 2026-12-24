@@ -40,7 +40,7 @@ export async function humanStep(page: Page): Promise<boolean> {
   }
   if (await page.getByTestId('pack').isVisible()) {
     await tapOne(page.locator('.pack .wrecker'));
-    for (const i of [0, 3, 6]) await page.locator('.pack .curio').nth(i).click();
+    for (const i of [0, 3, 6, 8]) await page.locator('.pack .curio').nth(i).click();
     await page.getByTestId('set-out').click();
     return true;
   }

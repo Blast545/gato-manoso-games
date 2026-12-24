@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, getLegalActions } from '../engine/actions';
-import { ALL_CARDS, CURIOS, FIGUREHEADS, GOAL, LANDMARKS, LANTERNS, WRECKERS, cardOf } from '../engine/data';
+import { ALL_CARDS, CURIOS, FIGUREHEADS, GOAL, LANDMARKS, LANTERNS, PACK_SIZE, WRECKERS, cardOf } from '../engine/data';
 import {
   canWake, costFor, payment, pointsOf, shortage, sizeOf, stormLoss, winners,
 } from '../engine/queries';
@@ -43,23 +43,23 @@ describe('the cards', () => {
     const all = [...CURIOS, ...WRECKERS, ...LANDMARKS, ...FIGUREHEADS, ...LANTERNS];
     expect(ALL_CARDS).toHaveLength(all.length);
     expect(new Set(all.map((c) => c.name)).size).toBe(all.length);
-    expect(CURIOS.length).toBeGreaterThanOrEqual(32);
+    expect(CURIOS.length).toBeGreaterThanOrEqual(4 * PACK_SIZE);
     for (const c of CURIOS) expect(sizeOf(c.scrap ?? {})).toBe(2);
   });
 });
 
 describe('packing', () => {
-  it('keeps three curios and a wrecker, then lanterns go from the last seat', () => {
+  it('keeps four curios and a wrecker, then lanterns go from the last seat', () => {
     let s = createInitialState(configFor(3, 5), 5);
     const { lead } = s;
     for (let i = 0; i < 3; i++) {
-      expect(getLegalActions(s)).toHaveLength(2 * 56);
+      expect(getLegalActions(s)).toHaveLength(2 * 126);
       s = applyAction(s, getLegalActions(s)[i] as Action);
     }
     expect(s.phase).toBe('lantern');
     expect(s.chooser).toBe((lead + 2) % 3);
     for (const p of s.players) {
-      expect([p.hand.length, p.satchel.length]).toEqual([3, 5]);
+      expect([p.hand.length, p.satchel.length]).toEqual([4, 5]);
       expect(p.wrecker).not.toBeNull();
     }
     for (let i = 0; i < 3; i++) s = applyAction(s, getLegalActions(s)[0] as Action);

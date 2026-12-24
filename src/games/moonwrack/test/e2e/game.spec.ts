@@ -58,7 +58,7 @@ test('a card explains itself, and is only used once confirmed', async ({ page })
 
   await page.getByTestId('hand').locator('.tile').first().click();
   await page.getByRole('button', { name: 'Scrap it' }).last().click();
-  await expect(page.getByTestId('hand').locator('.tile')).toHaveCount(2);
+  await expect(page.getByTestId('hand').locator('.tile')).toHaveCount(3);
   expect(await purse.textContent()).not.toBe(before);
   expect(errors).toEqual([]);
 });

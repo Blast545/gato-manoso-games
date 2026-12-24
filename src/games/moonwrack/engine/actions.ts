@@ -73,20 +73,18 @@ function waysToUse(s: GameState, p: Player, id: string, power: Power, index: num
   );
 }
 
+/** Every way to pick `count` of these, in their order. */
+function choose(cards: readonly string[], count: number): string[][] {
+  if (count === 0) return [[]];
+  return cards.flatMap((card, i) => choose(cards.slice(i + 1), count - 1).map((rest) => [card, ...rest]));
+}
+
 export function getLegalActions(s: GameState): Action[] {
   if (s.phase === 'over') return [];
   const p = playerAt(s, s.chooser);
   if (s.phase === 'pack') {
-    const { hand } = p;
-    const actions: Action[] = [];
-    for (const wrecker of p.offers) {
-      hand.forEach((a, i) =>
-        hand.slice(i + 1).forEach((b, j) =>
-          hand.slice(i + j + 2).forEach((c) => actions.push({ type: 'pack', wrecker, keep: [a, b, c] })),
-        ),
-      );
-    }
-    return actions;
+    const hands = choose(p.hand, KEEP);
+    return p.offers.flatMap((wrecker) => hands.map((keep): Action => ({ type: 'pack', wrecker, keep })));
   }
   if (s.phase === 'lantern') return s.jetty.map((lantern) => ({ type: 'lantern', lantern }));
 

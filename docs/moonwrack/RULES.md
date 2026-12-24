@@ -1,18 +1,18 @@
 # Moonwrack
 
 An original game for 2 to 4 players: a race for points in which each player
-builds an engine from a satchel of eight curios. Its setting, cards, numbers,
+builds an engine from a satchel of nine curios. Its setting, cards, numbers,
 wording and drawings were made for this site. `engine/data.ts` holds every card.
 
 ## Setup
 
-- Deal each player 2 of the 10 wreckers and 8 of the 40 curios. In turn order from
-  a random first player, each secretly chooses one wrecker and three curios; the
+- Deal each player 2 of the 10 wreckers and 9 of the 44 curios. In turn order from
+  a random first player, each secretly chooses one wrecker and four curios; the
   other five are shuffled into their satchel. Wreckers are revealed together.
 - Landmarks by depth 1/2/3: 2/2/1 with two players, 2/2/2 with three, 3/2/2 with
   four. All are visible from the start.
-- 3 of the 10 figureheads are for sale. Players + 3 lanterns lie on the jetty.
-- Everyone starts with one of each essence, and takes a lantern, last player first.
+- 3 of the 8 figureheads are for sale. Players + 3 lanterns lie on the jetty.
+- Everyone starts with two each of ember, brine, moss and gloam, and takes a lantern, last player first.
 
 ## An hour (round)
 

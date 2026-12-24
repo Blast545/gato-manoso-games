@@ -66,10 +66,10 @@ export interface Card {
 export const GOAL = 13;
 /** The sea returns after this round, whatever the score. */
 export const LAST_ROUND = 8;
-export const PACK_SIZE = 8;
-export const KEEP = 3;
-/** Common essences and pearls at the start. */
-export const START: Bundle = { ember: 1, brine: 1, moss: 1, gloam: 1, pearl: 1 };
+export const PACK_SIZE = 9;
+export const KEEP = 4;
+/** Essences at the start; pearls have to be earned. */
+export const START: Bundle = { ember: 2, brine: 2, moss: 2, gloam: 2 };
 /** Landmarks per depth, by number of players. */
 export const SHORE: Record<number, readonly number[]> = { 2: [2, 2, 1], 3: [2, 2, 2], 4: [3, 2, 2] };
 export const FIGUREHEADS_SHOWN = 3;
@@ -145,6 +145,16 @@ export const CURIOS = group('curio', {
     name: 'Bad-Tempered Puffer', kind: 'creature', cost: { ember: 1, brine: 1 }, scrap: { ember: 1, brine: 1 },
     powers: [{ storm: 1, gain: { ember: 1, brine: 1 } }],
   },
+  barnacles: {
+    name: 'Barnacle Choir', kind: 'creature', cost: { moss: 1, gloam: 1 }, scrap: { brine: 1, gloam: 1 },
+    harvest: [{ gain: { brine: 1 } }],
+    passives: [{ type: 'onPlay', what: 'creature', gain: { gloam: 2 } }],
+  },
+  jester: {
+    name: 'Fish That Tells Jokes', kind: 'creature', cost: { ember: 2, brine: 1 }, scrap: { ember: 1, moss: 1 },
+    points: 1,
+    powers: [{ gain: { ember: 1, gloam: 1 } }],
+  },
 
   // ---------- devices ----------
   tidewheel: {
@@ -206,6 +216,10 @@ export const CURIOS = group('curio', {
     points: 2,
     powers: [{ pay: { gloam: 2 }, lamps: 1 }],
   },
+  windmill: {
+    name: 'Upside-Down Windmill', kind: 'device', cost: { ember: 1, brine: 1 }, scrap: { moss: 1, gloam: 1 },
+    powers: [{ gainOne: 1, storm: 1 }],
+  },
 
   // ---------- keepsakes ----------
   bottledsquall: {
@@ -262,6 +276,12 @@ export const CURIOS = group('curio', {
     harvest: [{ gain: { moss: 1 } }],
     powers: [{ pay: { ember: 1 }, gain: { moss: 2 } }],
   },
+  parasol: {
+    name: 'Umbrella for Rain from Below', kind: 'keepsake', cost: { brine: 1, ember: 1 }, scrap: { brine: 1, ember: 1 },
+    harvest: [{ gain: { brine: 1 } }],
+    powers: [{ pay: { brine: 2 }, gain: { pearl: 1, moss: 1 } }],
+    passives: [{ type: 'ward' }],
+  },
   spyglass: {
     name: 'Tomorrow’s Spyglass', kind: 'keepsake', cost: { gloam: 1, ember: 1 }, scrap: { gloam: 2 },
     powers: [{ draw: 1 }, { gain: { ember: 1, gloam: 1 } }],
@@ -285,7 +305,7 @@ export const WRECKERS = group('wrecker', {
     passives: [{ type: 'less', what: 'device', off: { ember: 1, moss: 1 } }],
   },
   yarrow: {
-    name: 'Mother Yarrow, Kelp Witch', cost: {},
+    name: 'Mother Yarrow, Kelp Gardener', cost: {},
     harvest: [{ gain: { moss: 1, brine: 1 } }],
     powers: [{ pay: { moss: 1 }, gainOne: 2 }],
   },
@@ -377,10 +397,8 @@ export const LANDMARKS = group('landmark', {
 });
 
 export const FIGUREHEADS = group('figurehead', {
-  hound: { name: 'The Iron Hound', cost: { pearl: 4 }, points: 2, harvest: [{ gain: { ember: 1 } }] },
-  swan: { name: 'The Chipped Swan', cost: { pearl: 4 }, points: 2, harvest: [{ gain: { brine: 1 } }] },
-  stag: { name: 'The Weeping Stag', cost: { pearl: 4 }, points: 2, harvest: [{ gain: { moss: 1 } }] },
-  owl: { name: 'The Owl of Black Oak', cost: { pearl: 4 }, points: 2, harvest: [{ gain: { gloam: 1 } }] },
+  hound: { name: 'The Iron Hound', cost: { pearl: 3 }, points: 1, harvest: [{ gain: { ember: 2 } }], },
+  owl: { name: 'The Owl of Black Oak', cost: { pearl: 4 }, points: 2, powers: [{ draw: 1, gain: { gloam: 1 } }] },
   lioness: { name: 'The Gilded Lioness', cost: { pearl: 5 }, points: 3 },
   twins: { name: 'The Quarrelling Twins', cost: { pearl: 5 }, points: 3 },
   saint: { name: 'The Saint of Leaks', cost: { pearl: 3 }, points: 1, passives: [{ type: 'ward' }], powers: [{ gainOne: 2 }], },
@@ -404,6 +422,7 @@ export const LANTERNS = group('lantern', {
     passives: [{ type: 'less', what: 'landmark', off: { brine: 1, gloam: 1 } }],
     powers: [{ gain: { gloam: 1 } }],
   },
+  cook: { name: 'Cook’s Lantern', cost: {}, powers: [{ payOne: 1, gain: { ember: 1, brine: 1, moss: 1 } }] },
   keeper: { name: 'Keeper’s Lantern', cost: {}, points: 1 },
 });
 

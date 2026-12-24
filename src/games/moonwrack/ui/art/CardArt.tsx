@@ -127,7 +127,7 @@ function FigureheadArt({ card }: { card: Card }): JSX.Element {
 
 const GLASS: Record<string, string> = {
   pilot: '#ffc65a', smuggler: '#f4a9c4', reader: '#fff0c4', sleepless: '#c3aaff',
-  storm: '#7fdcf2', rag: '#ff9a55', guide: '#a9dd72', keeper: '#fff7d6',
+  storm: '#7fdcf2', rag: '#ff9a55', guide: '#a9dd72', cook: '#ff8d7a', keeper: '#fff7d6',
 };
 
 function LanternArt({ card }: { card: Card }): JSX.Element {

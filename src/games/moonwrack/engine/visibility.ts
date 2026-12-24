@@ -45,6 +45,8 @@ export function getVisibleState(state: GameState, viewer: number): GameState {
     }
     s.unusedWreckers = wreckers;
   }
+  // The order would tell which wreckers the others turned down.
+  s.unusedWreckers.sort();
   s.figureheadDeck = hide(s.figureheadDeck);
   s.rng = rng;
   return s;
