@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way, and so does **Sierra Mansa** (1–4 players), an original wildlife tile puzzle, **Moonwrack** (2–4 players), an original card game, and **Strandline** (1–4 players), an original tide pool puzzle. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
+A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way, and so does **Sierra Mansa** (1–4 players), an original wildlife tile puzzle, and **Moonwrack** (2–4 players), an original card game. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
 
 ## Commands
 
@@ -47,7 +47,6 @@ src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
 src/games/sierra/  Sierra Mansa, same folders; see "Sierra Mansa" below
 src/games/moonwrack/   Moonwrack, same folders; see "Moonwrack" below
 src/games/tickingpost/   The Ticking Post, our own cooperative game; see below
-src/games/strandline/   Strandline, same folders; see "Strandline" below
 src/shared/
   catalog.ts  every game: title, address, storage keys
   rules.ts    GameRules, the contract each game fulfils
@@ -90,14 +89,6 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `getVisibleState` sets hidden cogs to 0, so a view cannot be played on. `Game.tsx` masks the solo game's state itself.
 - `engine/deduce.ts` counts every possible deal exactly; bots and the pencil marks use it. A new kind of clue must be added there, and to the by-hand comparison in `test/rules.test.ts`.
 - `minutes` in `engine/data.ts` come from `test/tune.ts`. Run it again after changing rules, tools or bots.
-
-### Strandline
-
-- An original game, unlike Sierra Mansa on purpose: keep names, numbers, wording and art our own. `docs/strandline/RULES.md` is the spec.
-- `engine/shore.ts` finds pools; a mouth against rock or the edge is blocked, not open. `engine/scoring.ts` holds the creatures' goals and the tide cards: a `text` is what players read and its `example` is drawn and tested, so change the three together.
-- `state.tiles` and `state.creatures` are the strandline by position: tile i touches creatures i and i + 1 (`costOf`).
-- Today's tide is only a seed made of the date, in `ui/NewGame.tsx`; changing the setup or the pieces changes it for everyone.
-- Tests: `npx vitest run src/games/strandline`, `npx playwright test src/games/strandline`.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.
 
