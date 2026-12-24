@@ -26,6 +26,13 @@ export const GAMES = {
     saveKey: 'brass-save-v1',
     speedKey: 'brass-speed',
   },
+  moonwrack: {
+    title: 'Moonwrack',
+    blurb: 'Race through a drowned city by lantern light, with a satchel of eight magical curios.',
+    players: '2 to 4 players',
+    saveKey: 'moonwrack-save-v1',
+    speedKey: 'moonwrack-speed',
+  },
 } as const satisfies Record<string, GameInfo>;
 
 export type GameId = keyof typeof GAMES;

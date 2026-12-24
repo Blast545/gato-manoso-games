@@ -2,6 +2,7 @@
 
 import type { ComponentType } from 'react';
 import * as brass from '../games/brass/Cover';
+import * as moonwrack from '../games/moonwrack/Cover';
 import * as smallworld from '../games/smallworld/cover/Cover';
 import type { GameId } from '../shared/catalog';
 
@@ -10,4 +11,4 @@ interface GameCover {
   CoverTitle: ComponentType;
 }
 
-export const COVERS: Record<GameId, GameCover> = { smallworld, brass };
+export const COVERS: Record<GameId, GameCover> = { smallworld, brass, moonwrack };
