@@ -4,32 +4,15 @@ import type { CSSProperties, JSX } from 'react';
 import { CARD_INDUSTRIES, isIndustryCard, isWild } from '../engine/data';
 import type { CardId, Town } from '../engine/data';
 import { SPACES } from '../engine/map';
+import city from '../art/view-city.webp';
+import coalfield from '../art/view-coalfield.webp';
+import derwent from '../art/view-derwent.webp';
+import ironcountry from '../art/view-ironcountry.webp';
+import potteries from '../art/view-potteries.webp';
 import { Icon } from './art/Icon';
-import { INDUSTRY_ICONS, cardName } from './looks';
-
-/** Towns share a colour with their part of the map. */
-const REGIONS: Record<Town, string> = {
-  belper: '#2d6a66',
-  derby: '#2d6a66',
-  leek: '#37608f',
-  stoke: '#37608f',
-  stone: '#37608f',
-  uttoxeter: '#37608f',
-  stafford: '#93503a',
-  burton: '#93503a',
-  cannock: '#93503a',
-  tamworth: '#93503a',
-  walsall: '#93503a',
-  coalbrookdale: '#7d6420',
-  dudley: '#7d6420',
-  kidderminster: '#7d6420',
-  wolverhampton: '#7d6420',
-  worcester: '#7d6420',
-  birmingham: '#6b4787',
-  coventry: '#6b4787',
-  nuneaton: '#6b4787',
-  redditch: '#6b4787',
-};
+import { Piece } from './art/Piece';
+import { REGIONS, REGION_COLORS, cardName } from './looks';
+import type { Region } from './looks';
 
 function CardFace({ card }: { card: CardId }): JSX.Element {
   if (isWild(card)) {
@@ -43,9 +26,9 @@ function CardFace({ card }: { card: CardId }): JSX.Element {
   if (isIndustryCard(card)) {
     return (
       <>
-        <span className="card-icons">
+        <span className="card-pieces large">
           {CARD_INDUSTRIES[card].map((i) => (
-            <Icon key={i} id={INDUSTRY_ICONS[i]} className="card-art" />
+            <Piece key={i} id={i} />
           ))}
         </span>
         <b>{card === 'makersCard' ? 'Cotton or maker' : cardName(card)}</b>
@@ -55,20 +38,24 @@ function CardFace({ card }: { card: CardId }): JSX.Element {
   const industries = [...new Set(SPACES[card as Town].flat())];
   return (
     <>
-      <b className={cardName(card).length > 9 ? 'long' : undefined}>
-        {cardName(card).replace('-on-Trent', '')}
-      </b>
-      <span className="card-icons small">
+      <span className="card-pieces">
         {industries.map((i) => (
-          <Icon key={i} id={INDUSTRY_ICONS[i]} />
+          <Piece key={i} id={i} />
         ))}
       </span>
+      <b className={cardName(card).length > 11 ? 'long' : undefined}>{cardName(card).replace('-on-Trent', '')}</b>
     </>
   );
 }
 
-const styleOf = (card: CardId): CSSProperties =>
-  ({ '--card': isWild(card) ? '#b07a26' : isIndustryCard(card) ? '#4b4038' : REGIONS[card as Town] }) as CSSProperties;
+const VIEWS: Record<Region, string> = { derwent, potteries, coalfield, ironcountry, city };
+
+function styleOf(card: CardId): CSSProperties {
+  if (isWild(card)) return { '--card': '#8a5a17' } as CSSProperties;
+  if (isIndustryCard(card)) return { '--card': '#33303c' } as CSSProperties;
+  const region = REGIONS[card as Town];
+  return { '--card': REGION_COLORS[region], backgroundImage: `url(${VIEWS[region]})` } as CSSProperties;
+}
 
 export function Hand({
   cards,
@@ -90,7 +77,7 @@ export function Hand({
         return (
           <button
             key={i}
-            className={`card${chosen ? ' chosen' : ''}${isWild(card) ? ' wild' : ''}`}
+            className={`card${chosen ? ' chosen' : ''}${isWild(card) ? ' wild' : isIndustryCard(card) ? ' trade' : ''}`}
             style={styleOf(card)}
             disabled={usable !== null && !usable.has(card)}
             aria-pressed={chosen}

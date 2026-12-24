@@ -59,6 +59,16 @@ test('every page works offline after one visit to the main page', async ({ page,
   await page.goto('/smallworld/');
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('board')).toBeVisible();
+  await page.goto('/brass/');
+  await page.getByTestId('start-game').click();
+  await expect(page.getByTestId('board')).toBeVisible();
+  // The painted map and pieces too: a missing one would only show as a gap.
+  const missing = await page.evaluate(async () => {
+    const urls = [...document.querySelectorAll('.game image, .game img')].map((el) => el.getAttribute('href') ?? el.getAttribute('src') ?? '');
+    const loads = [...new Set(urls)].map(async (url) => ((await fetch(url).catch(() => null))?.ok ? null : url));
+    return (await Promise.all(loads)).filter((url) => url?.startsWith('/'));
+  });
+  expect(missing).toEqual([]);
   await page.goto('/');
   await expect(page.getByTestId('game-smallworld')).toBeVisible();
 });

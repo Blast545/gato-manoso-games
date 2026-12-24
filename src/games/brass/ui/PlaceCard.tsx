@@ -8,7 +8,8 @@ import type { Place } from '../engine/map';
 import { linkPoints } from '../engine/queries';
 import type { GameState } from '../engine/types';
 import { Icon } from './art/Icon';
-import { DEMAND_NAMES, INDUSTRY_ICONS, bonusText, colorOf } from './looks';
+import { Piece, TileFace } from './art/Piece';
+import { DEMAND_NAMES, bonusText, faceOf } from './looks';
 import { isMerchant } from './mapLayout';
 import { nameOf } from './Players';
 
@@ -39,7 +40,7 @@ export function PlaceCard({
               <li key={space.id}>
                 <span className="place-icons">
                   {space.accepts.map((i) => (
-                    <Icon key={i} id={INDUSTRY_ICONS[i]} />
+                    <Piece key={i} id={i} />
                   ))}
                 </span>
                 <span>Free for a {space.accepts.map((i) => INDUSTRY_NAMES[i].toLowerCase()).join(' or a ')}</span>
@@ -50,8 +51,8 @@ export function PlaceCard({
           const goods = tile.industry === 'brewery' ? 'beer' : tile.industry;
           return (
             <li key={space.id}>
-              <span className="place-icons" style={{ color: colorOf(tile.owner) }}>
-                <Icon id={INDUSTRY_ICONS[tile.industry]} />
+              <span className="place-icons">
+                <TileFace industry={tile.industry} color={faceOf(tile.owner)} level={tile.level} />
               </span>
               <span>
                 <b>
@@ -74,7 +75,7 @@ export function PlaceCard({
             .map((m, i) => (
               <li key={i}>
                 <span className="place-icons">
-                  <Icon id={m.demand === 'none' ? 'map' : m.demand === 'all' ? 'sell' : INDUSTRY_ICONS[m.demand]} />
+                  {m.demand === 'none' || m.demand === 'all' ? <Icon id={m.demand === 'all' ? 'sell' : 'map'} /> : <Piece id={m.demand} />}
                 </span>
                 <span>
                   <b>Merchant</b> buying {DEMAND_NAMES[m.demand]}

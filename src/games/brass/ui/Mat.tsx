@@ -5,7 +5,8 @@ import { INDUSTRIES, INDUSTRY_NAMES, TILES, tileSpec } from '../engine/data';
 import type { Era, TileSpec } from '../engine/data';
 import type { Player } from '../engine/types';
 import { Icon } from './art/Icon';
-import { INDUSTRY_ICONS } from './looks';
+import { Piece, TileFace } from './art/Piece';
+import { faceOf } from './looks';
 
 /** What a tile costs, needs and gives, in words for a screen reader too. */
 function Facts({ spec }: { spec: TileSpec }): JSX.Element {
@@ -14,17 +15,17 @@ function Facts({ spec }: { spec: TileSpec }): JSX.Element {
       <span title="Cost">£{spec.cost}</span>
       {spec.coal > 0 && (
         <span title="Coal needed">
-          <i className="cube coal" /> {spec.coal}
+          <Piece id="cubeCoal" /> {spec.coal}
         </span>
       )}
       {spec.iron > 0 && (
         <span title="Iron needed">
-          <i className="cube iron" /> {spec.iron}
+          <Piece id="cubeIron" /> {spec.iron}
         </span>
       )}
       {spec.beer > 0 && (
         <span title="Beer needed to sell">
-          <Icon id="beer" /> {spec.beer}
+          <Piece id="beer" /> {spec.beer}
         </span>
       )}
       <span className="gain" title="Points when it scores">
@@ -38,7 +39,7 @@ function Facts({ spec }: { spec: TileSpec }): JSX.Element {
   );
 }
 
-export function Mat({ player, era }: { player: Player; era: Era }): JSX.Element {
+export function Mat({ player, seat, era }: { player: Player; seat: number; era: Era }): JSX.Element {
   return (
     <ul className="mat">
       {INDUSTRIES.map((industry) => {
@@ -47,11 +48,10 @@ export function Mat({ player, era }: { player: Player; era: Era }): JSX.Element 
         const spec = level === undefined ? null : tileSpec(industry, level);
         return (
           <li key={industry}>
-            <Icon id={INDUSTRY_ICONS[industry]} className="mat-icon" />
+            <TileFace industry={industry} color={faceOf(seat)} level={level} />
             <div>
               <strong>
                 {INDUSTRY_NAMES[industry]}
-                {level !== undefined && <span className="level">level {level}</span>}
                 {spec?.only === 'canal' && era === 'rail' && <span className="late">too old, develop</span>}
                 {spec?.only === 'rail' && era === 'canal' && <span className="late">Rail Era only</span>}
               </strong>

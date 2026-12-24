@@ -296,7 +296,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   const mat = me && (
     <>
       <h4>Your next tiles</h4>
-      <Mat player={me} era={state.era} />
+      <Mat player={me} seat={human} era={state.era} />
     </>
   );
 
@@ -447,7 +447,7 @@ function PlayerSheet({ state, player }: { state: GameState; player: number }): J
       <p className="muted">
         {p.hand.length} cards in hand, {p.links} {state.era === 'canal' ? 'canals' : 'railways'} left to place.
       </p>
-      <Mat player={p} era={state.era} />
+      <Mat player={p} seat={player} era={state.era} />
     </>
   );
 }
