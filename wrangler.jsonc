@@ -7,5 +7,9 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  // Cloudflare builds a preview of every pull request, with rooms of its own.
+  "previews": {
+    "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] }
+  }
 }
