@@ -10,6 +10,7 @@ page and can be installed on a phone.
 | Brass: Birmingham, 2 to 4 players | `/brass/` | [docs/brass](docs/brass/) |
 | Sierra Mansa, 1 to 4 players | `/sierra/` | [docs/sierra](docs/sierra/) |
 | Moonwrack, 2 to 4 players | `/moonwrack/` | [docs/moonwrack](docs/moonwrack/) |
+| The Ticking Post, 2 to 5 players, cooperative | `/tickingpost/` | [docs/tickingpost](docs/tickingpost/) |
 
 [docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
 add one.

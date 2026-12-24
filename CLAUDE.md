@@ -46,6 +46,7 @@ src/games/smallworld/
 src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
 src/games/sierra/  Sierra Mansa, same folders; see "Sierra Mansa" below
 src/games/moonwrack/   Moonwrack, same folders; see "Moonwrack" below
+src/games/tickingpost/   The Ticking Post, our own cooperative game; see below
 src/shared/
   catalog.ts  every game: title, address, storage keys
   rules.ts    GameRules, the contract each game fulfils
@@ -78,6 +79,13 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `docs/moonwrack/RULES.md` has the rules and rulings `[M#]`. A turn is one action, so there is no undo; `ui/CardDialog.tsx` confirms each action instead.
 - Curio pictures come from `scripts/make-moonwrack-icons.mjs`; landmarks and wreckers are drawn in `ui/art/`.
 - Tests: `npx vitest run src/games/moonwrack`, `npx playwright test src/games/moonwrack`.
+
+### The Ticking Post
+
+- An original game: keep names, parcels, wording and art our own. Exact rules and rulings `[T#]`: `docs/tickingpost/RULES.md`.
+- `getVisibleState` sets hidden cogs to 0, so a view cannot be played on. `Game.tsx` masks the solo game's state itself.
+- `engine/deduce.ts` counts every possible deal exactly; bots and the pencil marks use it. A new kind of clue must be added there, and to the by-hand comparison in `test/rules.test.ts`.
+- `minutes` in `engine/data.ts` come from `test/tune.ts`. Run it again after changing rules, tools or bots.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.
 

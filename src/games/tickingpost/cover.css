@@ -1,0 +1,21 @@
+@font-face {
+  font-family: 'Saira Stencil One';
+  font-display: swap;
+  src: url('./fonts/saira-stencil-one-latin-400-normal.woff2') format('woff2');
+}
+
+.tickingpost-title {
+  font-family: 'Saira Stencil One', Impact, sans-serif;
+  /* One line, so that the parcel shows under it. */
+  font-size: 0.78em;
+  white-space: nowrap;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #ffeccb;
+  text-shadow: 0 3px 16px #0a1322;
+}
+.tickingpost-title span {
+  display: block;
+  font-size: 0.5em;
+  letter-spacing: 0.06em;
+}
