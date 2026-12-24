@@ -186,11 +186,11 @@ export const GOALS: Record<Animal, readonly [Goal, Goal, Goal]> = {
     },
     {
       name: 'Dry feet',
-      text: 'Each capybara on grassland scores 2 points for every lagoon hex touching it, up to 4.',
+      text: 'Each capybara on grassland scores 2 points for every lagoon hex touching it, up to 6.',
       points: (land, homes) =>
         sum(homes, (k) =>
           land[k]?.habitat === 'grassland'
-            ? Math.min(4, 2 * count(neighbors(k), (n) => land[n]?.habitat === 'lagoon'))
+            ? Math.min(6, 2 * count(neighbors(k), (n) => land[n]?.habitat === 'lagoon'))
             : 0,
         ),
       example: {

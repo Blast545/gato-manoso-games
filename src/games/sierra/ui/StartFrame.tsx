@@ -22,7 +22,7 @@ export function SeatsPreview({ seats }: { seats: number }): JSX.Element {
       <b>{seats === 1 ? 'Just you' : `${seats} players`}</b>
       {seats === 1
         ? `${ROUNDS} turns to make the best land you can`
-        : `${ROUNDS} turns each, about ${seats * 8} minutes`}
+        : `${ROUNDS} turns each, about ${seats * 6} minutes`}
     </p>
   );
 }

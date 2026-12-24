@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import oldGame from '../old-game.json' with { type: 'json' };
 import { errors, humanStep, watchErrors } from './play';
 
 test.beforeEach(({ page }) => {
@@ -15,6 +16,16 @@ async function start(page: Page, bots: number, seed: string): Promise<void> {
   await page.getByTestId(`bots-${bots}`).click();
   await page.getByTestId('seed-input').fill(seed);
   await page.getByTestId('start-game').click();
+}
+
+/** Give both animals the first home on offer, or let them go. */
+async function settleBoth(page: Page): Promise<void> {
+  for (let i = 0; i < 2; i++) {
+    const home = page.locator('.cell.target').first();
+    if (await home.isVisible()) await home.dispatchEvent('click');
+    else await page.getByTestId('release').click();
+  }
+  await expect(page.getByTestId('end-turn')).toBeVisible();
 }
 
 test('a whole game against bots, played by tapping, and resumed on the way', async ({ page }) => {
@@ -43,18 +54,25 @@ test('a whole game against bots, played by tapping, and resumed on the way', asy
 test('alone: lay, turn, settle and take it all back', async ({ page }) => {
   await start(page, 0, '3');
   await page.getByTestId('lot-1').click();
-  await expect(page.getByTestId('prompt')).toContainText('Choose where to lay');
+  await expect(page.getByTestId('prompt')).toContainText('Lay your land');
   await page.locator('.open.target').first().dispatchEvent('click');
-  const place = (): Promise<string | null> => page.getByTestId('ghost-1').getAttribute('transform');
-  const before = await place();
+  await expect(page.locator('.board .ghost')).toHaveCount(4);
+  const places = (): Promise<(string | null)[]> =>
+    page.locator('.board .ghost').evaluateAll((all) => all.map((g) => g.getAttribute('transform')));
+  const before = await places();
   await page.getByTestId('turn').click();
-  expect(await place()).not.toBe(before);
+  expect(await places()).not.toEqual(before);
+  await page.getByTestId('shift').click();
+  // Wherever it is laid, the piece is in view.
+  for (const n of [3, 8]) {
+    await page.locator('.open.target').nth(n).dispatchEvent('click');
+    for (const i of [0, 1, 2, 3]) await expect(page.getByTestId(`ghost-${i}`)).toBeInViewport({ ratio: 0.9 });
+  }
   await page.getByTestId('lay').click();
-  await expect(page.getByTestId('prompt')).toContainText('a home');
-  await page.locator('.cell.target').first().dispatchEvent('click');
-  await expect(page.getByTestId('end-turn')).toBeVisible();
-  for (let i = 0; i < 3; i++) await page.getByTestId('undo').click();
-  await expect(page.getByTestId('prompt')).toContainText('Take a pair');
+  await expect(page.locator('.board .cell')).toHaveCount(10);
+  await settleBoth(page);
+  for (let i = 0; i < 4; i++) await page.getByTestId('undo').click();
+  await expect(page.getByTestId('prompt')).toContainText('Take some land');
   await expect(page.locator('.board .cell')).toHaveCount(6);
   await expect(page.getByTestId('undo')).toBeHidden();
   expect(errors).toEqual([]);
@@ -70,17 +88,18 @@ test('fireflies pay for mixing pairs and for moving an animal', async ({ page })
   await expect(fireflies).toHaveAccessibleName(/0 fireflies/);
   await page.getByTestId('undo').click();
 
-  await page.getByTestId('lot-0').click();
-  await page.locator('.open.target').first().dispatchEvent('click');
-  await page.getByTestId('lay').click();
-  await page.locator('.cell.target').first().dispatchEvent('click');
-  const settled = page.locator('.board .cell[aria-label*=", "]:not([aria-label*="den for"])');
-  const first = await settled.getAttribute('transform');
+  // Early on, an animal may have nowhere else to go.
+  const move = page.getByTestId('move');
+  for (let step = 0; step < 60 && !(await move.isVisible()); step++) await humanStep(page);
+  const settled = page.locator('.board .cell[aria-label*=", "]:not([aria-label*=" for a "])');
+  const places = (): Promise<(string | null)[]> =>
+    settled.evaluateAll((all) => all.map((g) => g.getAttribute('transform')));
+  const before = await places();
   await page.getByTestId('move').click();
   await page.locator('.cell.target').first().dispatchEvent('click');
   await page.locator('.cell.target').last().dispatchEvent('click');
-  await expect(settled).toHaveCount(1);
-  expect(await settled.getAttribute('transform')).not.toBe(first);
+  await expect(settled).toHaveCount(before.length);
+  expect(await places()).not.toEqual(before);
   await expect(page.getByTestId('move')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -99,5 +118,26 @@ test('goals, log and rules are readable on a phone', async ({ page }) => {
   await page.getByTestId('player-1').click();
   await page.getByTestId('back-home').click();
   await expect(page.getByTestId('back-home')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a game saved before land came in fours goes on', async ({ page }) => {
+  await page.goto('/sierra/');
+  const { config, actions } = oldGame;
+  const players = config.players.map((p, i) => ({ ...p, controller: i === 0 ? 'human' : 'bot' }));
+  const kept = actions.slice(0, oldGame.round.played);
+  await page.evaluate((save) => localStorage.setItem('sierra-save-v1', save), JSON.stringify({
+    config: { ...config, players },
+    actions: kept,
+    reasons: kept.map(() => null),
+  }));
+  await page.reload();
+  await expect(page.locator('.rounds')).toHaveText('Round 9 of 16');
+  await expect(page.getByTestId('lot-0')).toBeEnabled({ timeout: 30_000 });
+  await page.getByTestId('lot-0').click();
+  await page.locator('.open.target').first().dispatchEvent('click');
+  await expect(page.locator('.board .ghost')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('.rounds')).toHaveText('Round 9 of 16');
   expect(errors).toEqual([]);
 });

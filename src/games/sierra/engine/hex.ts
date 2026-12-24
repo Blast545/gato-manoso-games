@@ -28,6 +28,13 @@ export function neighbor(h: Hex, turn: number): Hex {
   return { q: h.q + d.q, r: h.r + d.r };
 }
 
+/** Turn around 0,0 by this many sixths, clockwise. */
+export function rotated(h: Hex, turn: number): Hex {
+  let { q, r } = h;
+  for (let i = 0; i < turn % 6; i++) [q, r] = [-r, q + r];
+  return { q, r };
+}
+
 const around = new Map<string, readonly string[]>();
 
 /** The keys of the six cells touching this one, clockwise from the right. */

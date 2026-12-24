@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, getLegalActions, homesFor, placements } from '../engine/actions';
-import { ANIMALS, HABITATS, ROUNDS, allPieces, residents } from '../engine/data';
-import type { Animal, Habitat } from '../engine/data';
+import { applyAction, cellsOf, getLegalActions, homesFor, placements } from '../engine/actions';
+import type { Place } from '../engine/actions';
+import { ANIMALS, HABITATS, ROUNDS, SHAPES, allPieces, residents } from '../engine/data';
+import type { Animal, Habitat, Shape } from '../engine/data';
 import { distance, neighbors } from '../engine/hex';
-import { GOALS, animalPoints, scoreLand, winners } from '../engine/scoring';
+import { GOALS, animalPoints, groups, scoreLand, winners } from '../engine/scoring';
 import type { Goals } from '../engine/scoring';
 import { createInitialState } from '../engine/setup';
 import { newTable, play, rewind } from '../engine/table';
@@ -16,7 +17,7 @@ function landOf(cells: Record<string, string>): Land {
   return Object.fromEntries(
     Object.entries(cells).map(([key, text]) => {
       const [habitat, animal] = text.split(' ');
-      return [key, { habitat: habitat as Habitat, den: null, animal: (animal as Animal) ?? null }];
+      return [key, { habitat: habitat as Habitat, homes: [], den: null, animal: (animal as Animal) ?? null }];
     }),
   );
 }
@@ -50,7 +51,7 @@ describe('goals', () => {
     expect(points('puma', 0, { '0,0': 'peaks puma' })).toBe(4);
     expect(points('puma', 2, { ...ring('forest'), '0,0': 'forest puma', '2,0': 'forest' })).toBe(6);
     expect(points('capybara', 0, { ...ring('lagoon capybara') })).toBe(14);
-    expect(points('capybara', 2, { ...ring('lagoon'), '0,0': 'grassland capybara' })).toBe(4);
+    expect(points('capybara', 2, { ...ring('lagoon'), '0,0': 'grassland capybara' })).toBe(6);
     expect(points('flamingo', 1, { ...ring('lagoon flamingo'), '0,0': 'lagoon' })).toBe(18);
   });
 
@@ -84,70 +85,100 @@ describe('score', () => {
 });
 
 describe('pieces', () => {
-  it('are 80, with every habitat and every den equally often', () => {
-    const halves = allPieces().flat();
-    expect(halves).toHaveLength(160);
+  it('are 60, with habitats, homes and dens shared out evenly', () => {
+    const pieces = allPieces();
+    expect(pieces).toHaveLength(60);
+    const tiles = pieces.flatMap((p) => p.tiles);
+    const count = (test: (t: (typeof tiles)[number]) => boolean): number => tiles.filter(test).length;
     for (const h of HABITATS) {
-      expect(halves.filter((x) => x.habitat === h)).toHaveLength(32);
-      for (const a of residents(h)) {
-        expect(halves.filter((x) => x.habitat === h && x.den === a)).toHaveLength(3);
-      }
+      expect(count((t) => t.habitat === h)).toBe(48);
+      for (const a of residents(h)) expect(count((t) => t.habitat === h && t.homes.includes(a))).toBe(24);
     }
-    expect(HABITATS.map((h) => residents(h).length)).toEqual([2, 2, 2, 2, 2]);
+    for (const a of ANIMALS) expect(Math.abs(count((t) => t.den === a) - 6)).toBeLessThanOrEqual(1);
+    for (const { shape, tiles } of pieces) {
+      expect(tiles.map((t) => t.homes.length).sort()).toEqual([0, 1, 1, 2]);
+      expect(tiles.every((t) => t.homes.every((a) => residents(t.habitat).includes(a)))).toBe(true);
+      expect(groups(cellsOf(shape, { q: 0, r: 0, turn: 0 }))).toHaveLength(1);
+    }
   });
 });
 
+const first = (s: GameState): Place => placements(s.players[s.chooser]?.land ?? {}, s.piece?.shape ?? 'star')[0] as Place;
+
 describe('a turn', () => {
-  it('takes a pair, lays it, settles the animal and ends', () => {
+  it('takes land and two animals, lays it, settles both and ends', () => {
     let s = position();
     const [lot, next] = s.lots;
+    if (!lot) throw new Error('no trail');
     s = applyAction(s, { type: 'take', piece: 0, animal: 0 });
-    expect([s.piece, s.animal, s.lots.length]).toEqual([lot?.piece, lot?.animal, 3]);
-    s = applyAction(s, { type: 'place', q: 1, r: -1, turn: 5 });
-    expect(s.players[0]?.land['2,-2']?.habitat).toBe(lot?.piece[1].habitat);
-    const at = homesFor(s.players[0]?.land ?? {}, s.animal as Animal)[0] as string;
-    s = applyAction(s, { type: 'settle', at });
-    expect(s.players[0]?.land[at]?.animal).toBe(lot?.animal);
+    expect([s.piece, s.animals, s.lots.length]).toEqual([lot.piece, lot.animals, 3]);
+    const place = first(s);
+    s = applyAction(s, place);
+    const cells = cellsOf(lot.piece.shape, place);
+    expect(cells.map((k) => s.players[0]?.land[k]?.habitat)).toEqual(lot.piece.tiles.map((t) => t.habitat));
+    const animal = s.animals[1] as Animal;
+    const at = homesFor(s.players[0]?.land ?? {}, animal)[0] as string;
+    s = applyAction(s, { type: 'settle', at, animal });
+    expect(s.players[0]?.land[at]?.animal).toBe(animal);
+    expect([s.phase, s.animals]).toEqual(['settle', [lot.animals[0]]]);
+    s = applyAction(s, { type: 'release', animal: lot.animals[0] as Animal });
+    expect([s.phase, s.released]).toEqual(['end', [lot.animals[0]]]);
     s = applyAction(s, { type: 'endTurn' });
     expect([s.chooser, s.phase, s.lots.length]).toEqual([1, 'take', 4]);
-    // The next pair is now at the front, and a firefly has joined it.
+    // The next land is now at the front, and a firefly has joined it.
     expect(s.lots[0]).toEqual({ ...next, fireflies: 1 });
+  });
+
+  it('settles an animal only on its picture', () => {
+    const s = { ...position(), phase: 'settle' as const, animals: ['puma' as const] };
+    const land = s.players[0]?.land as Land;
+    land['1,0'] = { habitat: 'forest', homes: ['toucan'], den: null, animal: null };
+    expect(() => applyAction(s, { type: 'settle', at: '1,0', animal: 'puma' })).toThrow();
+    land['1,0'] = { habitat: 'forest', homes: ['puma', 'toucan'], den: null, animal: null };
+    expect(() => applyAction(s, { type: 'settle', at: '1,0', animal: 'puma' })).not.toThrow();
+    expect(() => applyAction(s, { type: 'settle', at: '1,0', animal: 'toucan' })).toThrow();
+    land['1,0'] = { ...land['1,0'], animal: 'toucan' };
+    expect(() => applyAction(s, { type: 'settle', at: '1,0', animal: 'puma' })).toThrow();
   });
 
   it('charges a firefly for land and an animal from different pairs', () => {
     const s = position();
     s.lots.forEach((l, i) => (l.fireflies = i === 1 ? 1 : 0));
     const after = applyAction(s, { type: 'take', piece: 1, animal: 2 });
-    expect([after.piece, after.animal]).toEqual([s.lots[1]?.piece, s.lots[2]?.animal]);
+    expect([after.piece, after.animals]).toEqual([s.lots[1]?.piece, s.lots[2]?.animals]);
     // One paid, one found on the pair the land came from.
     expect(after.players[0]?.fireflies).toBe(1);
-    expect(after.lots[1]).toEqual({ ...s.lots[2], animal: s.lots[1]?.animal });
+    expect(after.lots[1]).toEqual({ ...s.lots[2], animals: s.lots[1]?.animals });
     const broke = { ...s, players: s.players.map((p) => ({ ...p, fireflies: 0 })) };
     expect(getLegalActions(broke)).toHaveLength(4);
     expect(() => applyAction(broke, { type: 'take', piece: 1, animal: 2 })).toThrow();
   });
 
   it('lays land only on free cells that touch the rest', () => {
-    const s = { ...position(), phase: 'place' as const, piece: allPieces()[0] ?? null };
-    // Next to the camp's gap, far away, and on top of the camp.
-    expect(() => applyAction(s, { type: 'place', q: 1, r: -1, turn: 5 })).not.toThrow();
-    expect(() => applyAction(s, { type: 'place', q: 5, r: 0, turn: 0 })).toThrow();
-    expect(() => applyAction(s, { type: 'place', q: 0, r: 0, turn: 5 })).toThrow();
-    expect(() => applyAction(s, { type: 'place', q: 1, r: -1, turn: 3 })).toThrow();
-    // One half may reach the camp for both.
-    expect(() => applyAction(s, { type: 'place', q: 3, r: 0, turn: 3 })).not.toThrow();
-    const all = placements(s.players[0]?.land ?? {});
-    expect(new Set(all.map((a) => JSON.stringify(a))).size).toBe(all.length);
+    const wave = allPieces().find((p) => p.shape === 'wave') ?? null;
+    const s = { ...position(), phase: 'place' as const, piece: wave };
+    const lay = (q: number, r: number, turn: number): (() => GameState) => () => applyAction(s, { type: 'place', q, r, turn });
+    expect(lay(2, 0, 0)).not.toThrow();
+    expect(lay(6, 0, 0)).toThrow();
+    expect(lay(0, 0, 0)).toThrow();
+    expect(lay(2, 0, 3)).toThrow();
+    // Its far end may be what touches the camp.
+    expect(lay(4, 1, 3)).not.toThrow();
+    for (const shape of Object.keys(SHAPES) as Shape[]) {
+      const all = placements(s.players[0]?.land ?? {}, shape);
+      expect(new Set(all.map((a) => JSON.stringify(a))).size).toBe(all.length);
+      for (const a of all) expect(() => applyAction({ ...s, piece: { shape, tiles: wave?.tiles ?? [] } }, a)).not.toThrow();
+    }
   });
 
   it('pays a firefly for a den once, and only to its own kind', () => {
-    const s = { ...position(), phase: 'settle' as const, animal: 'puma' as const };
+    const s = { ...position(), phase: 'settle' as const, animals: ['puma' as const] };
     const land = s.players[0]?.land as Land;
-    land['1,0'] = { habitat: 'forest', den: 'puma', animal: null };
-    const after = applyAction(s, { type: 'settle', at: '1,0' });
+    land['1,0'] = { habitat: 'forest', homes: ['puma', 'toucan'], den: 'puma', animal: null };
+    const after = applyAction(s, { type: 'settle', at: '1,0', animal: 'puma' });
     expect(after.players[0]?.fireflies).toBe(2);
-    expect(after.players[0]?.land['1,0']).toEqual({ habitat: 'forest', den: null, animal: 'puma' });
-    const toucan = applyAction({ ...s, animal: 'toucan' }, { type: 'settle', at: '1,0' });
+    expect(after.players[0]?.land['1,0']).toEqual({ habitat: 'forest', homes: ['puma', 'toucan'], den: null, animal: 'puma' });
+    const toucan = applyAction({ ...s, animals: ['toucan'] }, { type: 'settle', at: '1,0', animal: 'toucan' });
     expect(toucan.players[0]?.fireflies).toBe(1);
   });
 
@@ -156,7 +187,7 @@ describe('a turn', () => {
     const p = s.players[0];
     if (!p) throw new Error();
     p.fireflies = 2;
-    p.land['1,0'] = { habitat: 'forest', den: null, animal: 'toucan' };
+    p.land['1,0'] = { habitat: 'forest', homes: ['toucan'], den: null, animal: 'toucan' };
     const after = applyAction(s, { type: 'move', from: '1,0', to: '0,1' });
     expect(after.players[0]?.land['0,1']?.animal).toBe('toucan');
     expect(after.players[0]?.land['1,0']?.animal).toBeNull();
@@ -169,8 +200,8 @@ describe('a turn', () => {
     const taken = play(start, { type: 'take', piece: 2, animal: 2 }, null);
     expect(taken.trail.states).toHaveLength(1);
     expect(rewind(taken, 0)).toEqual(start);
-    let t = play(taken, placements(taken.state.players[0]?.land ?? {})[0] as never, null);
-    t = play(t, { type: 'release' }, null);
+    let t = play(taken, first(taken.state), null);
+    t = play(play(t, { type: 'release' }, null), { type: 'release' }, null);
     t = play(t, { type: 'endTurn' }, null);
     expect(t.trail.states).toHaveLength(0);
   });
@@ -178,10 +209,9 @@ describe('a turn', () => {
 
 describe('the trail', () => {
   const skipTurn = (s: GameState): GameState => {
-    const place = placements(s.players[s.chooser]?.land ?? {})[0];
-    if (!place) throw new Error('no room');
-    const steps = [{ type: 'take', piece: 3, animal: 3 }, place, { type: 'release' }, { type: 'endTurn' }] as const;
-    return steps.reduce<GameState>(applyAction, s);
+    const taken = applyAction(s, { type: 'take', piece: 3, animal: 3 });
+    const steps = [first(taken), { type: 'release' }, { type: 'release' }, { type: 'endTurn' }] as const;
+    return steps.reduce<GameState>(applyAction, taken);
   };
 
   it('keeps a firefly on the front pair in company, and sends the pair away when alone', () => {
@@ -193,21 +223,20 @@ describe('the trail', () => {
     expect(skipTurn(once).lots[0]?.piece).toEqual(start.lots[1]?.piece);
   });
 
-  it('never shows four of the same animal', () => {
+  it('never shows only one kind of animal', () => {
     const s = position();
-    s.lots.forEach((l) => (l.animal = 'puma'));
-    s.bag = [...s.bag.filter((a) => a !== 'puma'), 'puma'];
-    s.lots[3] = { ...(s.lots[3] as GameState['lots'][number]), animal: 'condor' };
-    expect(new Set(skipTurn(s).lots.map((l) => l.animal)).size).toBeGreaterThan(1);
+    s.lots.forEach((l, i) => (l.animals = i === 3 ? ['condor', 'condor'] : ['puma', 'puma']));
+    s.bag = [...s.bag.filter((a) => a !== 'puma'), 'puma', 'puma'];
+    expect(new Set(skipTurn(s).lots.flatMap((l) => l.animals)).size).toBeGreaterThan(1);
   });
 });
 
 describe('a game', () => {
   it('starts with the same land for all and one goal per animal', () => {
     const s = createInitialState(configFor(4, 11), 11);
-    expect(s.players.every((p) => Object.keys(p.land).length === 6)).toBe(true);
+    expect(s.players.every((p) => Object.keys(p.land).length === 6 && ANIMALS.every((a) => homesFor(p.land, a).length === 1))).toBe(true);
     expect(Object.keys(s.goals)).toEqual([...ANIMALS]);
-    expect(ROUNDS * 4 + 4).toBeLessThanOrEqual(80);
+    expect(ROUNDS * 4 + 4).toBeLessThanOrEqual(allPieces().length);
     expect(distance('0,0', '2,-1')).toBe(2);
   });
 
