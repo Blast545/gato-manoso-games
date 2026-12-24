@@ -37,9 +37,9 @@ The free Cloudflare plan is enough and asks for no card.
 1. Create an account at <https://dash.cloudflare.com/sign-up>.
 2. Under **Workers & Pages**, create an application by importing this GitHub
    repository.
-3. Keep the name `smallworld-underground`: it must match `wrangler.jsonc`. Set the
+3. Keep the name `gato-manoso-games`: it must match `wrangler.jsonc`. Set the
    build command to `npm run build` and the deploy command to `npx wrangler deploy`.
-4. Deploy. The main page is then at `https://smallworld-underground.<account>.workers.dev`,
+4. Deploy. The main page is then at `https://gato-manoso-games.<account>.workers.dev`,
    and every push to the production branch updates it.
 
 From a computer, `npx wrangler login` and `npm run deploy` do the same.
