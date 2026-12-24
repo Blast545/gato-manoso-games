@@ -1,0 +1,729 @@
+/* Strandline. Shared controls, dialogs and the lobby are in
+   shared/ui/base.css. Phones get one column; from 1000px wide (keep in step
+   with useWide.ts) the shore, goals and log are all in view. */
+
+@font-face {
+  font-family: 'Berkshire Swash';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/berkshire-swash-latin-400-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+  --rock: #f8e2c4; /* sand behind everything */
+  --panel: #fff6e8;
+  --raised: #ffffff;
+  --edge: #d9bfa0;
+  --text: #33203f;
+  --muted: #6a5668;
+  --gold: #ff9466;
+  --parchment: #43264f;
+  --ink: #33203f;
+  --red: #b3313f;
+  --radius: 14px;
+  --display: 'Berkshire Swash', Georgia, serif;
+}
+body {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 400;
+}
+button.primary {
+  border-color: #c4552b;
+}
+/* On this light page the chosen option is the dark one. */
+.segmented .active,
+.topbar .on {
+  background: var(--parchment);
+  border-color: #2a1634;
+  color: #fff6e8;
+}
+.toast,
+.problem {
+  color: #fff;
+}
+.invite strong {
+  color: var(--parchment);
+}
+.home-link {
+  background: #fff6e8e0;
+}
+:focus-visible {
+  outline-color: #43264f;
+}
+
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.token {
+  width: 1.8em;
+  height: 1.8em;
+  vertical-align: -0.55em;
+  flex: none;
+}
+.pearl {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  margin-left: 2px;
+  flex: none;
+}
+.rim {
+  fill: none;
+  stroke: #33203f;
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+}
+
+/* ---------- start ---------- */
+.start {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(env(safe-area-inset-top) + 64px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.seascape {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.start h1 {
+  position: relative;
+  text-align: center;
+  font-size: clamp(56px, 13vw, 108px);
+  line-height: 1;
+  color: #43264f;
+}
+.seats-preview {
+  padding: 10px 12px;
+  background: var(--rock);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.seats-preview b {
+  display: block;
+  color: var(--text);
+}
+.today > * {
+  display: block;
+}
+.today span {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---------- layout ---------- */
+.game {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 4px;
+  background: var(--panel);
+}
+.topbar button {
+  padding-inline: 12px;
+}
+.topbar > strong {
+  padding-left: 12px;
+  font: 400 21px var(--display);
+}
+.topbar > div {
+  display: flex;
+}
+.rounds span {
+  color: var(--muted);
+}
+@media (max-width: 359px) {
+  .rounds span {
+    display: none;
+  }
+}
+
+/* ---------- players ---------- */
+.players {
+  display: flex;
+  gap: 6px;
+  padding: 0 6px 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  flex: none;
+}
+.player {
+  flex: 1 1 0;
+  display: grid;
+  gap: 0 8px;
+  padding: 3px 8px;
+  border-width: 2px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.player.viewed {
+  border-color: #43264f;
+}
+.player.acting {
+  background: #ffd9c2;
+}
+.player .mini {
+  display: none;
+}
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-away {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.player-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.player-stats b {
+  font-size: 20px;
+}
+
+/* ---------- shore ---------- */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.zone {
+  font: 400 21px var(--display);
+  text-anchor: middle;
+  fill: #33203f;
+}
+.zone-deep {
+  fill: #fff;
+}
+.zone.on {
+  font-size: 25px;
+  text-decoration: underline;
+}
+.empty {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+  stroke-dasharray: 4 8;
+}
+.target,
+.ghost {
+  cursor: pointer;
+  outline: none;
+}
+.open rect {
+  fill: #fff6e8;
+  fill-opacity: 0.55;
+  stroke: #43264f;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+.open path {
+  stroke: #43264f;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.open:hover rect,
+.open:focus-visible rect {
+  fill-opacity: 1;
+}
+.rim.offered {
+  stroke: #fff;
+  stroke-opacity: 1;
+  stroke-width: 5;
+  pointer-events: none;
+}
+.rim.laying {
+  stroke: #ff7a45;
+  stroke-opacity: 1;
+  stroke-width: 7;
+  pointer-events: none;
+}
+.hint circle {
+  fill: #fff6e8;
+  stroke: #33203f;
+  stroke-width: 3;
+}
+.hint text {
+  font: 700 27px 'Alegreya Sans', sans-serif;
+  text-anchor: middle;
+  fill: #33203f;
+}
+.target:hover .hint circle,
+.target:focus-visible .hint circle {
+  fill: var(--gold);
+}
+.fresh {
+  animation: arrive 0.35s ease-out;
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.visiting {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  font-weight: 700;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--rock);
+}
+.page > button {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.page > h3 {
+  margin-top: 16px;
+}
+
+/* ---------- goals ---------- */
+.goals {
+  display: grid;
+  gap: 8px;
+}
+.goals h3 {
+  margin-top: 4px;
+  font-size: 20px;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.goal.tide {
+  background: #d8f0ea;
+}
+.goal-mark {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: 0 0 46px;
+}
+.goal-mark .token {
+  width: 46px;
+  height: 46px;
+}
+.goal-mark strong {
+  font-size: 25px;
+  line-height: 1;
+}
+.goal-text {
+  flex: 1;
+}
+.goal h4 {
+  font-size: 18px;
+}
+.goal p {
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.goal figure {
+  flex: 0 0 88px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.goal figure .mini {
+  display: block;
+  width: 100%;
+  height: 66px;
+}
+
+.log p {
+  padding: 2px 0;
+}
+.log .heading {
+  margin-top: 8px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* ---------- controls ---------- */
+.controls {
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--panel);
+  border-top: 1px solid var(--edge);
+}
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 64px;
+}
+.prompt-text {
+  flex: 1;
+}
+.prompt h2 {
+  font-size: 19px;
+}
+.prompt p {
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+.steps {
+  display: flex;
+  gap: 6px;
+}
+.steps button {
+  padding-inline: 12px;
+}
+.held {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.held .tile-art,
+.held .token {
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+.cost {
+  white-space: nowrap;
+}
+
+/* Creatures lie under the gaps between the tiles and touch both. */
+.strand {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  justify-items: center;
+  max-width: 420px;
+  margin: 2px auto 0;
+  padding: 4px 2px;
+  background: linear-gradient(#f0d2a4 55%, #a5dcd4 55%);
+  border-radius: var(--radius);
+}
+.strand button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.strand button:disabled {
+  opacity: 1;
+}
+.strand button:disabled:has(.price),
+.strand:has(.chosen) button:disabled {
+  opacity: 0.35;
+}
+.strand .tile {
+  width: 68px;
+  max-width: 94%;
+}
+.strand .tile svg {
+  display: block;
+  width: 100%;
+}
+.strand .creature {
+  width: 54px;
+  max-width: 96%;
+  aspect-ratio: 1;
+  margin-top: -5px;
+  background: #fff6e8;
+  border: 2px solid #33203f55;
+  border-radius: 50%;
+}
+.strand .creature .token {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.strand .tile .rim {
+  stroke-opacity: 0.8;
+}
+.strand .tile.chosen .rim,
+.strand .tile.free .rim {
+  stroke-opacity: 1;
+  stroke-width: 9;
+}
+.strand .tile.chosen .rim {
+  stroke: #ff7a45;
+}
+.strand .tile.free .rim {
+  stroke: #fff;
+}
+.strand .creature.free {
+  border: 3px solid #43264f;
+}
+.strand .creature.chosen {
+  background: var(--gold);
+  border: 3px solid #33203f;
+}
+.price {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  z-index: 1;
+  padding: 0 6px;
+  background: var(--parchment);
+  color: #fff6e8;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* ---------- result ---------- */
+.over header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.over h2 {
+  flex: 1 1 200px;
+  font-size: 26px;
+}
+.over-table {
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+.over table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.over th,
+.over td {
+  padding: 1px 6px;
+  border-bottom: 1px solid var(--edge);
+  line-height: 1.2;
+  text-align: right;
+}
+.over tbody th,
+.over tfoot th {
+  text-align: left;
+  font-weight: 500;
+}
+.over tfoot > tr > * {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.over .token {
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: -0.35em;
+}
+
+/* ---------- rules ---------- */
+.rules {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: var(--rock);
+}
+.rulesbody {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 32px);
+}
+.rulesbody h2 {
+  margin: 24px 0 8px;
+  font-size: 24px;
+}
+.rulesbody li {
+  margin: 0 0 6px 20px;
+}
+.rulesbody p {
+  margin-bottom: 8px;
+}
+
+.rulesbody .goals {
+  margin: 10px 0 14px;
+}
+
+/* ---------- computers ---------- */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .game {
+    display: grid;
+    grid-template: auto auto 1fr auto / 1fr 430px;
+    grid-template-areas: 'top top' 'players side' 'stage side' 'controls side';
+  }
+  .topbar {
+    grid-area: top;
+    border-bottom: 1px solid var(--edge);
+  }
+  .players {
+    grid-area: players;
+    padding-top: 6px;
+  }
+  .player {
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    padding-block: 5px;
+    font-size: 17px;
+  }
+  .player .mini {
+    display: block;
+    grid-row: 1 / 3;
+    width: 52px;
+    height: 52px;
+  }
+  .player-stats {
+    justify-content: start;
+    gap: 14px;
+  }
+  .connection {
+    grid-area: stage;
+    z-index: 1;
+    align-self: start;
+  }
+  .stage {
+    grid-area: stage;
+    margin: 6px;
+  }
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 8px;
+    border-left: 1px solid var(--edge);
+    overflow-y: auto;
+  }
+  .side .goal {
+    padding: 6px 10px;
+  }
+  .side .goal p {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .side-log {
+    flex: 1 0 130px;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+    background: var(--panel);
+    border-radius: var(--radius);
+  }
+  .side-log .log {
+    flex: 1 1 0;
+    overflow-y: auto;
+    font-size: 16px;
+  }
+  .controls {
+    grid-area: controls;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 146px;
+    padding: 8px 16px;
+  }
+  .prompt {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .prompt h2 {
+    font-size: 25px;
+  }
+  .prompt p {
+    font-size: 17px;
+  }
+  .prompt-text {
+    flex: 1 1 200px;
+  }
+  .held .tile-art,
+  .held .token {
+    width: 72px;
+    height: 72px;
+  }
+  .strand {
+    flex: 0 0 420px;
+    margin: 0;
+  }
+  .over {
+    flex: 1;
+  }
+}
+
+/* ---------- phones held sideways ---------- */
+@media (max-height: 500px) and (min-width: 600px) {
+  .game {
+    display: grid;
+    grid-template: auto auto 1fr / 1fr minmax(300px, 45%);
+    grid-template-areas: 'stage top' 'stage players' 'stage controls';
+  }
+  .topbar {
+    grid-area: top;
+    min-height: 44px;
+  }
+  .players {
+    grid-area: players;
+    border: 0;
+  }
+  .stage,
+  .connection {
+    grid-area: stage;
+  }
+  .connection {
+    z-index: 1;
+    align-self: start;
+  }
+  .controls {
+    grid-area: controls;
+    overflow-y: auto;
+  }
+}

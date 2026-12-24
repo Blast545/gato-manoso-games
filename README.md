@@ -11,6 +11,7 @@ page and can be installed on a phone.
 | Sierra Mansa, 1 to 4 players | `/sierra/` | [docs/sierra](docs/sierra/) |
 | Moonwrack, 2 to 4 players | `/moonwrack/` | [docs/moonwrack](docs/moonwrack/) |
 | The Ticking Post, 2 to 5 players, cooperative | `/tickingpost/` | [docs/tickingpost](docs/tickingpost/) |
+| Strandline, 1 to 4 players | `/strandline/` | [docs/strandline](docs/strandline/) |
 
 [docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
 add one.
@@ -22,6 +23,8 @@ add one.
 ![Brass: Birmingham in the Rail Era, on a computer](docs/brass/screenshots/desktop.jpg)
 
 ![Sierra Mansa, on a computer](docs/sierra/screenshots/desktop.jpg)
+
+![Strandline, on a computer](docs/strandline/screenshots/desktop.jpg)
 
 ![Small World Underground during a conquest, on a computer](docs/smallworld/screenshots/desktop.jpg)
 
@@ -97,6 +100,7 @@ ones are promoted to `src/games/smallworld/test/regressions/` and replayed forev
 src/games/smallworld/   engine/ (pure rules), bots/, ui/, test/
 src/games/brass/        the same, for Brass: Birmingham
 src/games/sierra/       the same, for Sierra Mansa, an original wildlife puzzle
+src/games/strandline/   the same, for Strandline, an original tide pool puzzle
 src/shared/             the lobby, online rooms, solo saves, base styles
 src/home/               the main page
 src/server/             Cloudflare Worker: serves the site and hosts the rooms
