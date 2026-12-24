@@ -9,13 +9,13 @@ numbers, texts and drawings were made for it; do not copy any from published gam
 - **Habitats and animals.** Every animal lives in two habitats and every habitat
   is home to two animals: condor (canyon, peaks), puma (peaks, forest), toucan
   (forest, grassland), capybara (grassland, lagoon), flamingo (lagoon, canyon).
-- **60 land pieces** of four joined hexes, in four shapes (`SHAPES` in
-  `engine/data.ts`): diamond, wave, arch and star. Pieces are turned, never
-  flipped. Each shape comes in fifteen blends: every pair of habitats two and
-  two, and every habitat twice with two others once.
+- **60 land pieces** of three joined hexes, in three shapes (`SHAPES` in
+  `engine/data.ts`): row, bend and clover. Pieces are turned, never flipped.
+  Each shape comes in twenty blends: ten join two habitats, two hexes and one,
+  and ten join three.
 - **Printed animals.** An animal can only live on a hex with its picture. On each
-  piece one hex has no picture, one shows both residents of its habitat and two
-  show one of them. Every animal is printed 24 times on each of its habitats.
+  piece one hex shows both residents of its habitat and two show one of them.
+  Every animal is printed 24 times on each of its habitats.
   Every other piece has a den, a firefly beside a single picture.
 - **100 animals** in a bag, 20 of each kind.
 - **Goals**: three per animal. One of each is drawn per game, the same for all.
@@ -49,7 +49,7 @@ the bottom of the stack, and its animals return to the bag.
 
 ## The end
 
-After 9 turns each:
+After 10 turns each:
 
 - the goal of each animal, as printed in the game (`engine/scoring.ts`);
 - 1 point per hex in your largest connected area of each habitat;
@@ -62,12 +62,13 @@ still tied share the win. "Steps" always count cells, over gaps in the land too.
 ## Balance
 
 In games between bots most goals bring 7 to 15 points on average (Round
-dance less, since the bots do not plan for it) and a land about 87 in total.
+dance less, since the bots do not plan for it) and a land about 88 in total.
 `test/selfplay.test.ts` checks that bots stay above 70.
 
 ## Games from before
 
-Until version 1.8 land came in pairs of hexes with one animal each, animals lived
-anywhere in their habitats, and a game took 16 turns. `engine/legacy.ts` keeps
-such games playable, saved on a device or in an online room;
-`test/old-game.json` is one of them.
+In version 1.11 land came in fours, with two animals each, and a game took 9
+turns. Before that, land came in pairs of hexes with one animal each, animals
+lived anywhere in their habitats, and a game took 16 turns. `engine/legacy.ts`
+keeps such games playable, saved on a device or in an online room;
+`test/four-game.json` and `test/old-game.json` are two of them.

@@ -26,7 +26,7 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
         <h2>Your turn</h2>
         <ol>
           <li>
-            <b>Take land</b> from the trail: four hexes in one piece, and the two animals that come with it.
+            <b>Take land</b> from the trail: three hexes in one piece, and the two animals that come with it.
           </li>
           <li>
             <b>Lay the land</b> so that it touches yours. Any habitat may lie beside any other.
@@ -54,8 +54,8 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
           ))}
         </ul>
         <p>
-          These are the animals you can find printed on each habitat. Each piece has one hex without a picture
-          and one with both.
+          These are the animals you can find printed on each habitat. On each piece, one hex shows both of its
+          animals.
         </p>
 
         <h2>

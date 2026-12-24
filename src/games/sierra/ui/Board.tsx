@@ -36,8 +36,9 @@ export function viewOf(land: Land, rings: 0 | 1, least: number, also: readonly s
   const cells = Object.keys(land);
   const spots = [...cells, ...(rings > 0 ? cells.flatMap((k) => neighbors(k)) : []), ...also].map(spot);
   const [xs, ys] = [spots.map((s) => s.x), spots.map((s) => s.y)];
-  const [left, right] = [Math.min(...xs) - 46, Math.max(...xs) + 46];
-  const [top, bottom] = [Math.min(...ys) - 52, Math.max(...ys) + 52];
+  // Half a hexagon, and the thick outline of a piece being laid.
+  const [left, right] = [Math.min(...xs) - 47, Math.max(...xs) + 47];
+  const [top, bottom] = [Math.min(...ys) - 54, Math.max(...ys) + 54];
   const width = Math.max(right - left, least * WIDTH);
   const height = Math.max(bottom - top, least * HEIGHT);
   return { x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height };

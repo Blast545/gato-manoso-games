@@ -13,8 +13,8 @@ export interface PlayerConfig {
 export interface GameConfig {
   players: PlayerConfig[];
   seed: number;
-  /** Hexagons per piece. Solo games name it since there are two editions; 4 when missing. */
-  pieces?: 2 | 4;
+  /** Hexagons per piece. Solo games name it since there are three editions; 3 when missing. */
+  pieces?: 2 | 3 | 4;
 }
 
 export interface Cell {

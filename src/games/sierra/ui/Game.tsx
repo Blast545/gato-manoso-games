@@ -439,7 +439,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   );
 }
 
-const shapeOf = (state: GameState): Shape => state.piece?.shape ?? 'diamond';
+const shapeOf = (state: GameState): Shape => state.piece?.shape ?? 'row';
 
 const layingTitle = (points: number): string =>
   points === 0 ? 'No points here yet' : `${signed(points)} ${points === 1 ? 'point' : 'points'} here`;
