@@ -1,0 +1,36 @@
+// Every game on the site. The main page lists them, and the game server only
+// opens rooms for the ones in GAMES. Adding a game: see docs/GAMES.md.
+
+export interface GameInfo {
+  title: string;
+  /** One sentence for the main page. */
+  blurb: string;
+  players: string;
+  /** Where this device keeps the solo game. Changing it loses saved games. */
+  saveKey: string;
+  speedKey: string;
+}
+
+export const GAMES = {
+  smallworld: {
+    title: 'Small World Underground',
+    blurb: 'Lead odd races through the caves, and drop them when they run out of steam.',
+    players: '2 to 5 players',
+    saveKey: 'swu-save-v1',
+    speedKey: 'swu-speed',
+  },
+} as const satisfies Record<string, GameInfo>;
+
+export type GameId = keyof typeof GAMES;
+
+export const GAME_IDS = Object.keys(GAMES) as GameId[];
+
+export const isGameId = (value: unknown): value is GameId =>
+  typeof value === 'string' && Object.hasOwn(GAMES, value);
+
+/** Rooms, links and seats from before there were several games carry no name. */
+export const FIRST_GAME: GameId = 'smallworld';
+
+/** The address of a game, or of one of its online rooms. */
+export const gamePath = (game: GameId, room?: string | null): string =>
+  room ? `/${game}/?room=${room}` : `/${game}/`;

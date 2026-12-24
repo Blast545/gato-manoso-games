@@ -14,10 +14,13 @@ import {
   SILENT_AFTER,
   parseClientMessage,
   readCode,
-} from '../online/protocol';
-import type { ServerMessage } from '../online/protocol';
-import { Refusal, Room } from '../online/room';
-import type { SavedRoom } from '../online/room';
+} from '../shared/online/protocol';
+import type { ServerMessage } from '../shared/online/protocol';
+import { FIRST_GAME, isGameId } from '../shared/catalog';
+import type { GameId } from '../shared/catalog';
+import { Refusal, Room } from '../shared/online/room';
+import type { SavedRoom } from '../shared/online/room';
+import { RULES } from './rules';
 
 interface Env {
   ROOMS: DurableObjectNamespace<GameRoom>;
@@ -64,18 +67,28 @@ function sameOrigin(request: Request): boolean {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    const code = readCode(/^\/api\/rooms\/(\w+)$/.exec(pathname)?.[1] ?? null);
+    const upgrade = request.headers.get('Upgrade') === 'websocket';
+
+    // Which game is this the code of? Browsers name no origin when they ask,
+    // and do not let other websites read the answer.
+    if (code && request.method === 'GET' && !upgrade) {
+      const game = await env.ROOMS.getByName(code).game();
+      return Response.json({ game }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (!sameOrigin(request)) return new Response('Forbidden', { status: 403 });
 
     if (pathname === '/api/rooms' && request.method === 'POST') {
+      const wanted = new URL(request.url).searchParams.get('game') ?? FIRST_GAME;
+      if (!isGameId(wanted)) return new Response('No such game', { status: 400 });
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();
-        if (await env.ROOMS.getByName(code).open(code)) return Response.json({ code });
+        if (await env.ROOMS.getByName(code).open(code, wanted)) return Response.json({ code });
       }
       return new Response('No free room code', { status: 503 });
     }
 
-    const code = readCode(/^\/api\/rooms\/(\w+)$/.exec(pathname)?.[1] ?? null);
-    if (code && request.headers.get('Upgrade') === 'websocket') {
+    if (code && upgrade) {
       return env.ROOMS.getByName(code).fetch(request);
     }
     return new Response('Not found', { status: 404 });
@@ -91,16 +104,22 @@ export class GameRoom extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     void ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<SavedRoom>('room');
-      if (saved) this.room = new Room(saved.code, saved);
+      if (!saved) return;
+      const game = saved.gameId ?? FIRST_GAME;
+      this.room = new Room(saved.code, game, RULES[game], saved);
     });
   }
 
   /** Set up a new room; false when the code is already in use. */
-  async open(code: string): Promise<boolean> {
+  async open(code: string, game: GameId): Promise<boolean> {
     if (this.room) return false;
-    this.room = new Room(code);
+    this.room = new Room(code, game, RULES[game]);
     await this.store();
     return true;
+  }
+
+  game(): GameId | null {
+    return this.room?.gameId ?? null;
   }
 
   override fetch(): Response {

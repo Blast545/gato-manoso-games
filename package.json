@@ -1,7 +1,7 @@
 {
-  "name": "smallworld-underground",
+  "name": "game-table",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,7 @@
     "typecheck": "tsc -b --force",
     "lint": "eslint .",
     "test": "vitest run",
-    "selfplay": "vitest run src/test/selfplay.test.ts",
+    "selfplay": "vitest run selfplay.test.ts",
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e"
   },
