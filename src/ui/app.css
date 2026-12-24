@@ -270,6 +270,100 @@ input::placeholder {
   font-size: 13px;
 }
 
+/* ---------- online games ---------- */
+.setup h2 {
+  font-size: 22px;
+}
+.setup-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.join-code {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+.join-code input {
+  letter-spacing: 0.12em;
+}
+.invite {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px;
+  background: var(--rock);
+  border-radius: var(--radius);
+}
+.invite strong {
+  grid-row: 2;
+  font-family: var(--display);
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.invite button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.invite-link {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.seat-list {
+  list-style: none;
+}
+.seat-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  border-bottom: 1px solid var(--edge);
+}
+.seat-name > .muted {
+  margin-left: 8px;
+}
+.problem {
+  padding: 8px 12px;
+  background: var(--red);
+  border-radius: var(--radius);
+}
+.connection {
+  padding: 5px 12px;
+  text-align: center;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+.setup .connection {
+  border-radius: var(--radius);
+}
+.toast {
+  position: fixed;
+  z-index: 50;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + 24px);
+  width: max-content;
+  margin-inline: auto;
+  padding: 9px 18px;
+  background: var(--parchment);
+  color: var(--ink);
+  font-weight: 700;
+  border-radius: var(--radius);
+}
+.player-away {
+  align-self: flex-start;
+  padding-inline: 6px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 5px;
+}
+
 /* ---------- game frame ---------- */
 .game {
   height: 100%;
@@ -294,13 +388,16 @@ input::placeholder {
   align-items: center;
   gap: 6px;
 }
+.turns strong {
+  white-space: nowrap;
+}
 .pips {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 .pips i {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   border: 1.5px solid var(--muted);
 }
@@ -456,6 +553,9 @@ input::placeholder {
 }
 .waiting > span {
   color: var(--muted);
+}
+.waiting > button {
+  margin-top: 6px;
 }
 
 /* ---------- command bar ---------- */
@@ -862,6 +962,9 @@ input::placeholder {
 }
 .gameover > button {
   width: 100%;
+}
+.gameover > button + button {
+  margin-top: 8px;
 }
 .scores {
   list-style: none;

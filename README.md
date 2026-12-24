@@ -1,8 +1,8 @@
 # Small World Underground — digital edition
 
-A complete single-player-vs-bots implementation of Days of Wonder's
-**Small World Underground** (base game, 2–5 players): one human plus 1–4
-heuristic bots, playable offline as an installable PWA. On a computer the map,
+A complete implementation of Days of Wonder's **Small World Underground**
+(base game, 2–5 players): alone against 1–4 heuristic bots, offline, as an
+installable PWA, or online with friends who each play on their own device. On a computer the map,
 players, region details and log share one screen; on a phone the map stands
 upright and the rest folds into tabs.
 
@@ -29,20 +29,26 @@ npm run build
 npm run preview -- --host
 ```
 
-Deploy anywhere static (the app is fully self-contained):
+## Play online
 
 ```bash
-npm run build && npx vercel deploy --prod dist   # or netlify deploy --prod --dir=dist
+npm run online         # build, then app and game server at http://localhost:8787
 ```
+
+One player opens a game under "With friends" and sends the link; the others take
+a seat, and bots can fill the rest. [docs/ONLINE.md](docs/ONLINE.md) explains how
+it works and how to put it on a public address with Cloudflare's free plan.
+
+While developing, run `npm run dev:server` next to `npm run dev`. The solo game
+needs no server, so `dist/` can also go on any static host.
 
 `dist/` and `node_modules/` are build/dependency artifacts and are **not** committed
 (`.gitignore`) — always `npm run build` fresh before deploying so the bundle, the
 service-worker version and the on-screen `v<version> · build <time>` stamp are current.
 
 The production build embeds a strict Content-Security-Policy (`script-src 'self'`,
-same-origin everything). For defense-in-depth, also send it as a response header at
-your host and add `frame-ancestors 'none'` (a directive `<meta>` cannot express),
-e.g. Vercel `headers` or a Netlify `_headers` file.
+same-origin everything). `public/_headers` adds what a `<meta>` tag cannot express,
+such as `frame-ancestors 'none'`, on Cloudflare and Netlify.
 
 ## Verify
 
@@ -71,6 +77,8 @@ ones are promoted to `src/test/regressions/` and replayed forever.
 ```
 src/engine/   pure rules: types, maps, setup, actions, scoring, rng, visibility
 src/bots/     evaluation + one-ply heuristic chooser (consumes masked state)
+src/online/   online games: messages, and the room that referees a game
+src/server/   Cloudflare Worker that connects rooms to the network and storage
 src/ui/       React components only — no rules logic, dispatches engine actions
 src/test/     rule-cluster unit tests, self-play harness, Playwright e2e
 ```

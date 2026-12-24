@@ -23,7 +23,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4173 --strictPort',
+    command: 'npx wrangler dev --port 4173',
     port: 4173,
     reuseExistingServer: true,
     timeout: 60_000,

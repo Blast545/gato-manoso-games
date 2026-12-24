@@ -7,7 +7,7 @@ import { getMap } from '../engine/setup';
 import { computeTurnScore, getScores, totalScore } from '../engine/scoring';
 import type { Action, GameState, Phase } from '../engine/types';
 import { previousPhase } from '../engine/undo';
-import type { Trail } from '../engine/undo';
+import type { TrailPhases } from '../engine/undo';
 import { Icon } from './art/Icon';
 import { ComboPicker, MimePicker } from './Draft';
 import { PLAYER_COLORS, regionLabel } from './glyphs';
@@ -74,7 +74,7 @@ export function BackButtons({
   goBack,
 }: {
   state: GameState;
-  trail: Trail;
+  trail: TrailPhases;
   goBack: (index: number) => void;
 }): JSX.Element | null {
   const last = trail.states.length - 1;
@@ -373,10 +373,11 @@ function GarrisonEditor({
 
 export function GameOverPanel({
   state,
-  onExit,
+  children,
 }: {
   state: GameState;
-  onExit: () => void;
+  /** What to do next. */
+  children: ReactNode;
 }): JSX.Element {
   const scores = getScores(state);
   const ranking = state.players
@@ -404,9 +405,7 @@ export function GameOverPanel({
           </li>
         ))}
       </ol>
-      <button className="primary" onClick={onExit}>
-        New game
-      </button>
+      {children}
     </div>
   );
 }

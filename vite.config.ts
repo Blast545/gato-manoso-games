@@ -50,6 +50,8 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'),
   },
+  // `npm run dev:server` runs the game server that online games need.
+  server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
   test: {
     include: ['src/test/**/*.test.ts'],
     testTimeout: 240_000,
