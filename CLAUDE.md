@@ -44,6 +44,7 @@ src/games/smallworld/
   test/       rule-cluster unit tests, self-play harness, invariants, Playwright e2e
   rules.ts    the game as the shared code sees it (GameRules)
 src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
+src/games/tickingpost/   The Ticking Post, our own cooperative game; see below
 src/shared/
   catalog.ts  every game: title, address, storage keys
   rules.ts    GameRules, the contract each game fulfils
@@ -62,6 +63,13 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `engine/actions.ts`: an action is split into steps (`state.steps`). The engine settles a step that has one outcome and waits for a `take` or `gift` when there is a choice; `followUp` offers the second railway, tile or sale. A turn ends only with `endTurn`, so all of it can be undone.
 - `ui/plan.ts` turns taps into an action by filtering the legal ones; do not add legality to the components.
 - Tests: `npx vitest run src/games/brass`, `npx playwright test src/games/brass`.
+
+### The Ticking Post
+
+- An original game: keep names, parcels, wording and art our own. Exact rules and rulings `[T#]`: `docs/tickingpost/RULES.md`.
+- `getVisibleState` sets hidden cogs to 0, so a view cannot be played on. `Game.tsx` masks the solo game's state itself.
+- `engine/deduce.ts` counts every possible deal exactly; bots and the pencil marks use it. A new kind of clue must be added there, and to the by-hand comparison in `test/rules.test.ts`.
+- `minutes` in `engine/data.ts` come from `test/tune.ts`. Run it again after changing rules, tools or bots.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.
 

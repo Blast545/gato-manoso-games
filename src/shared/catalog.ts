@@ -26,6 +26,13 @@ export const GAMES = {
     saveKey: 'brass-save-v1',
     speedKey: 'brass-speed',
   },
+  tickingpost: {
+    title: 'The Ticking Post',
+    blurb: 'Work the night shift together, and quiet each ticking parcel before midnight.',
+    players: '2 to 5 players',
+    saveKey: 'tickingpost-save-v1',
+    speedKey: 'tickingpost-speed',
+  },
 } as const satisfies Record<string, GameInfo>;
 
 export type GameId = keyof typeof GAMES;

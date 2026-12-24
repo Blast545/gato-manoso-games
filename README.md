@@ -8,6 +8,7 @@ page and can be installed on a phone.
 | --- | --- | --- |
 | Small World Underground, 2 to 5 players | `/smallworld/` | [docs/smallworld](docs/smallworld/) |
 | Brass: Birmingham, 2 to 4 players | `/brass/` | [docs/brass](docs/brass/) |
+| The Ticking Post, 2 to 5 players, cooperative | `/tickingpost/` | [docs/tickingpost](docs/tickingpost/) |
 
 [docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
 add one.

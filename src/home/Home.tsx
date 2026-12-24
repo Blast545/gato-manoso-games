@@ -48,7 +48,7 @@ function Poster({ id }: { id: GameId }): JSX.Element {
       </div>
       <div className="poster-text">
         <p>{blurb}</p>
-        <p className="muted">{players}, with friends or against bots</p>
+        <p className="muted">{players}, with friends or bots</p>
         <div className="poster-actions">
           {/* The whole poster is this link's tap target. */}
           <a className="button primary" href={gamePath(id)} aria-label={`${action}: ${title}`}>
