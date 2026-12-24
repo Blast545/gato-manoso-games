@@ -16,29 +16,3 @@ export function Icon({ id, className }: { id: IconId; className?: string }): JSX
     </svg>
   );
 }
-
-/** The same icon inside another drawing, centred on a point. */
-export function Mark({
-  id,
-  x,
-  y,
-  size,
-  fill,
-  opacity,
-}: {
-  id: IconId;
-  x: number;
-  y: number;
-  size: number;
-  fill: string;
-  opacity?: number;
-}): JSX.Element {
-  return (
-    <path
-      d={ICON_PATHS[id]}
-      fill={fill}
-      opacity={opacity}
-      transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 512})`}
-    />
-  );
-}

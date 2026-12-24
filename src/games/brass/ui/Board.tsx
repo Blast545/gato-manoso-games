@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { JSX, KeyboardEvent } from 'react';
 import { MARKETS } from '../engine/data';
-import type { Cube, MerchantTown } from '../engine/data';
+import type { Cube, MerchantTown, Town as TownId } from '../engine/data';
 import { PLACE_NAMES, ROUTES, SPACES_AT, isFarm } from '../engine/map';
 import type { Place } from '../engine/map';
 import type { GameState } from '../engine/types';
-import { Mark } from './art/Icon';
-import { BONUS_SHORT, INDUSTRY_ICONS, colorOf } from './looks';
+import { PieceMark } from './art/Piece';
+import { BONUS_SHORT, REGIONS, REGION_COLORS, colorOf, faceOf } from './looks';
 import {
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -128,9 +128,9 @@ function RouteMarks({
         if (!mid || owner === undefined) return null;
         return (
           <g key={r.id} stroke="none">
-            <circle cx={mid.x} cy={mid.y} r="22" fill="#1c1512" />
-            <circle cx={mid.x} cy={mid.y} r="19" fill={colorOf(owner)} />
-            <Mark id={state.era === 'canal' ? 'boat' : 'train'} x={mid.x} y={mid.y} size={28} fill="#1c1512" />
+            <rect x={mid.x - 30} y={mid.y - 18} width="60" height="36" rx="18" fill="#0d0c12" />
+            <rect x={mid.x - 28} y={mid.y - 16} width="56" height="32" rx="16" fill={faceOf(owner)} stroke={colorOf(owner)} strokeWidth="2.5" />
+            <PieceMark id={state.era === 'canal' ? 'boat' : 'train'} x={mid.x} y={mid.y - 1} size={state.era === 'canal' ? 46 : 38} />
           </g>
         );
       })}
@@ -149,6 +149,18 @@ function RouteMarks({
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** A town's name on a ribbon in the colour of its region; merchants' are cream. */
+function Banner({ x, y, text, color }: { x: number; y: number; text: string; color: string | null }): JSX.Element {
+  const w = 24 + text.length * 13.6;
+  return (
+    <g transform={`translate(${x} ${y})`} className={color ? 'banner' : 'banner cream'}>
+      <path d={`M${-w / 2 - 13} 6h26v22h-26l8-11ZM${w / 2 + 13} 6h-26v22h26l-8-11Z`} fill={color ?? '#b9a988'} className="banner-tail" />
+      <rect x={-w / 2} width={w} height="25" rx="1.5" fill={color ?? '#eee0c2'} />
+      <text y="19.5">{text}</text>
     </g>
   );
 }
@@ -184,13 +196,16 @@ function Town({
           y={box.y}
           width={box.w}
           height={box.h}
-          rx="15"
+          rx="5"
           className={merchant ? 'plate merchant' : 'plate'}
         />
         {!farm && (
-          <text x={cx} y={box.y + box.h + 25} className={merchant ? 'town-name merchant' : 'town-name'}>
-            {PLACE_NAMES[place].replace('-on-Trent', '')}
-          </text>
+          <Banner
+            x={cx}
+            y={box.y + box.h + 3}
+            text={PLACE_NAMES[place].replace('-on-Trent', '')}
+            color={merchant ? null : REGION_COLORS[REGIONS[place as TownId]]}
+          />
         )}
         {merchant && <MerchantFront state={state} town={place} />}
       </g>
@@ -206,16 +221,14 @@ function Town({
                 <TileArt tile={tile} />
               ) : (
                 <>
-                  <rect width={SLOT} height={SLOT} rx="10" className="slot" />
+                  <rect width={SLOT} height={SLOT} rx="4" className="slot" />
                   {space.accepts.map((industry, k) => (
-                    <Mark
+                    <PieceMark
                       key={industry}
-                      id={INDUSTRY_ICONS[industry]}
-                      x={space.accepts.length === 1 ? SLOT / 2 : k === 0 ? 24 : 49}
-                      y={space.accepts.length === 1 ? SLOT / 2 : k === 0 ? 24 : 49}
-                      size={space.accepts.length === 1 ? 42 : 32}
-                      fill="#e8cf9f"
-                      opacity={0.75}
+                      id={industry}
+                      x={space.accepts.length === 1 ? SLOT / 2 : k === 0 ? 26 : 47}
+                      y={space.accepts.length === 1 ? SLOT / 2 : k === 0 ? 25 : 48}
+                      size={space.accepts.length === 1 ? 58 : 43}
                     />
                   ))}
                 </>
@@ -230,7 +243,7 @@ function Town({
                   () => onSpace(space.id),
                 )}
               >
-                <rect x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="11" className="target-ring" />
+                <rect x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="7" className="target-ring" />
                 <Tag x={SLOT / 2} y={-2} text={target} />
               </g>
             )}
@@ -253,7 +266,7 @@ function Town({
                 onMerchant(index),
               )}
             >
-              <rect x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="39" className="target-ring" />
+              <rect x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="12" className="target-ring" />
               <Tag x={SLOT / 2} y={-2} text={target} />
             </g>
           );
@@ -261,6 +274,9 @@ function Town({
     </g>
   );
 }
+
+/** The arch a merchant tile stands in. */
+const SHIELD = 'M4 4H68V40C68 58 52 69 36 69S4 58 4 40Z';
 
 /** The merchants of a town, their demand, their beer and what it earns. */
 function MerchantFront({ state, town }: { state: GameState; town: MerchantTown }): JSX.Element {
@@ -274,25 +290,17 @@ function MerchantFront({ state, town }: { state: GameState; town: MerchantTown }
         const c = SLOT / 2;
         return (
           <g key={i} transform={`translate(${x} ${y})`}>
-            <circle cx={c} cy={c} r={c - 1} fill={m && m.demand !== 'none' ? '#f7e9cb' : '#3a2c22'} stroke="#c9974b" strokeWidth="3" />
+            <path d={SHIELD} className={m && m.demand !== 'none' ? 'shield' : 'shield shut'} />
             {m?.demand === 'all' ? (
               <>
-                <Mark id="cotton" x={c} y={20} size={26} fill="#4a2d12" />
-                <Mark id="goods" x={c - 15} y={46} size={22} fill="#4a2d12" />
-                <Mark id="pottery" x={c + 15} y={46} size={25} fill="#4a2d12" />
+                <PieceMark id="pottery" x={c} y={23} size={36} />
+                <PieceMark id="cotton" x={c - 15} y={44} size={32} />
+                <PieceMark id="goods" x={c + 15} y={45} size={29} />
               </>
             ) : (
-              m &&
-              m.demand !== 'none' && (
-                <Mark id={INDUSTRY_ICONS[m.demand]} x={c} y={c} size={42} fill="#4a2d12" />
-              )
+              m && m.demand !== 'none' && <PieceMark id={m.demand} x={c} y={c} size={52} />
             )}
-            {m?.beer && (
-              <>
-                <circle cx={SLOT - 7} cy={SLOT - 9} r="16" fill="#1c1512" stroke="#c9974b" strokeWidth="2" />
-                <Mark id="beer" x={SLOT - 7} y={SLOT - 9} size={22} fill="#ffb84d" />
-              </>
-            )}
+            {m?.beer && <PieceMark id="beer" x={SLOT - 8} y={SLOT - 11} size={32} />}
           </g>
         );
       })}
@@ -319,22 +327,18 @@ function MarketArt({ state }: { state: GameState }): JSX.Element {
           const y = 40 + row * 32;
           return (
             <g key={row}>
-              <text x="32" y={y + 21} className="market-price">
-                £{row + 1}
+              <circle cx="18" cy={y + 13} r="13" className="coin" />
+              <text x="18" y={y + 20} className="market-price">
+                {row + 1}
               </text>
               {[0, 1].map((k) => {
                 // The cheapest cubes are bought first, so gaps start at £1.
                 const filled = size - (row * 2 + k) <= left;
-                return (
-                  <rect
-                    key={k}
-                    x={40 + k * 28}
-                    y={y + 1}
-                    width="24"
-                    height="24"
-                    rx="5"
-                    className={filled ? `cube ${cube}` : 'cube'}
-                  />
+                const [cx, cy] = [51 + k * 29, y + 13];
+                return filled ? (
+                  <PieceMark key={k} id={cube === 'coal' ? 'cubeCoal' : 'cubeIron'} x={cx} y={cy} size={29} />
+                ) : (
+                  <rect key={k} x={cx - 11} y={cy - 11} width="22" height="22" rx="3" className="cube" />
                 );
               })}
             </g>
@@ -351,7 +355,9 @@ function MarketArt({ state }: { state: GameState }): JSX.Element {
   return (
     <g transform={`translate(${MARKET_BOX.x} ${MARKET_BOX.y})`} data-testid="markets">
       <title>{`Markets: ${state.market.coal} coal and ${state.market.iron} iron left`}</title>
-      <rect width={MARKET_BOX.w} height={MARKET_BOX.h} rx="14" className="plate" />
+      <rect width={MARKET_BOX.w} height={MARKET_BOX.h} rx="5" className="plate" />
+      <rect x="6" y="6" width={MARKET_BOX.w / 2 - 8} height={MARKET_BOX.h - 12} rx="3" className="coal-yard" />
+      <rect x={MARKET_BOX.w / 2 + 2} y="6" width={MARKET_BOX.w / 2 - 8} height={MARKET_BOX.h - 12} rx="3" fill="url(#brickwork)" />
       {column('coal', 12)}
       {column('iron', 134)}
     </g>

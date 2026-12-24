@@ -4,12 +4,12 @@ import type { JSX, ReactNode } from 'react';
 import { HomeLink } from '../../../shared/ui/HomeLink';
 import { ROUNDS } from '../engine/data';
 import { fullDeck } from '../engine/setup';
-import { Townscape } from './art/Townscape';
+import { Dusk } from './art/Dusk';
 
 export function StartFrame({ children }: { children: ReactNode }): JSX.Element {
   return (
     <div className="start">
-      <Townscape />
+      <Dusk />
       <HomeLink />
       <h1>
         Brass
