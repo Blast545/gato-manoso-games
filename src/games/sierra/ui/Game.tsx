@@ -453,11 +453,17 @@ function Prompt({
 
 /** The cells of the land in view that changed with the last move made there. */
 function useRecent(state: GameState, viewed: number): ReadonlySet<string> {
-  const before = useRef(state);
+  const before = useRef({ state, viewed });
   const [recent, setRecent] = useState<ReadonlySet<string>>(new Set<string>());
   useEffect(() => {
-    const old = before.current.players[viewed]?.land ?? {};
-    before.current = state;
+    const last = before.current;
+    before.current = { state, viewed };
+    // Turning to another land is not a change to it.
+    if (last.viewed !== viewed) {
+      setRecent(new Set());
+      return;
+    }
+    const old = last.state.players[viewed]?.land ?? {};
     const now = state.players[viewed]?.land ?? {};
     const changed = Object.keys(now).filter((k) => now[k]?.animal !== old[k]?.animal || !old[k]);
     if (changed.length > 0) setRecent(new Set(changed));

@@ -54,6 +54,12 @@ describe('goals', () => {
     expect(points('flamingo', 1, { ...ring('lagoon flamingo'), '0,0': 'lagoon' })).toBe(18);
   });
 
+  it('Pool party: guests count per lagoon, and only where a capybara bathes', () => {
+    const shared = { '1,0': 'grassland toucan', '0,0': 'lagoon capybara', '2,0': 'lagoon capybara' };
+    expect(points('capybara', 1, shared)).toBe(4);
+    expect(points('capybara', 1, { ...shared, '2,0': 'lagoon flamingo' })).toBe(2);
+  });
+
   it('count nothing without animals', () => {
     for (const animal of ANIMALS) for (const g of [0, 1, 2]) expect(points(animal, g, { '0,0': 'lagoon' })).toBe(0);
   });

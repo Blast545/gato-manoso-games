@@ -171,16 +171,16 @@ export const GOALS: Record<Animal, readonly [Goal, Goal, Goal]> = {
       },
     },
     {
-      name: 'Everyone’s friend',
-      text: 'Each capybara scores 1 point for every other kind of animal touching it, and 1 more if it touches at least three animals of any kind.',
-      points: (land, homes) =>
-        sum(homes, (k) => {
-          const near = neighbors(k).flatMap((n) => land[n]?.animal ?? []);
-          const kinds = new Set(near.filter((a) => a !== 'capybara'));
-          return kinds.size + (near.length >= 3 ? 1 : 0);
+      name: 'Pool party',
+      text: 'Each lagoon with a capybara in it scores 1 point for every kind of animal living in it or right beside it, capybaras included.',
+      points: (land) =>
+        sum(groups(cellsOf(land, 'lagoon')), (lagoon) => {
+          if (!lagoon.some((k) => land[k]?.animal === 'capybara')) return 0;
+          const guests = [...lagoon, ...lagoon.flatMap((k) => neighbors(k))];
+          return new Set(guests.flatMap((k) => land[k]?.animal ?? [])).size;
         }),
       example: {
-        cells: { '0,0': 'grassland capybara', '1,0': 'forest toucan', '0,1': 'lagoon flamingo', '-1,1': 'canyon flamingo', '-1,0': 'grassland', '0,-1': 'peaks' },
+        cells: { '0,0': 'lagoon capybara', '1,0': 'lagoon', '0,1': 'grassland toucan', '2,-1': 'canyon flamingo', '-1,0': 'grassland', '1,-1': 'peaks' },
         points: 3,
       },
     },
