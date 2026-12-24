@@ -49,3 +49,32 @@ Games in progress survive an update. Links from before there were several games
 Every pull request gets a preview at an address of its own, set up under `previews` in
 `wrangler.jsonc`. Its rooms are separate from the live ones. A binding added for the
 live site must be added there too.
+
+## The password
+
+One password, shared with friends, can stand in front of the whole site: every page,
+invite link and online game (`src/shared/online/gate.ts`). A device is asked once and
+remembers for 400 days. An invite link still leads to its game after signing in. The
+password is a secret in Cloudflare and never belongs in this public repository.
+**Without the secret the live site is open to everyone.**
+
+Set it in the [Cloudflare dashboard](https://dash.cloudflare.com):
+
+1. **Workers & Pages**, `gato-manoso-games`, **Settings**.
+2. Under **Variables and Secrets**, **Add**. Type **Secret**, name `SITE_PASSWORD`,
+   and the password as its value. A few words are easier to type and harder to
+   guess than one. Capitals count.
+3. **Deploy**.
+4. For previews, choose **Previews Base** in the same section and add the same secret.
+   Previews stay closed without it. Only previews created afterwards get it.
+
+Changing the value asks everyone again; removing the secret opens the site.
+
+Worth knowing:
+
+- On an iPhone, an app on the home screen may ask once more than Safari did.
+- A device that is already signed in keeps its offline copy even after a change.
+- Icons and web manifests stay public: browsers fetch them without signing in.
+- With the password check, every file counts as a request to the Worker. The free
+  plan's daily allowance is far above what a group of friends needs.
+- To try it on a computer: `npx wrangler dev --var "SITE_PASSWORD:some words"`.

@@ -16,13 +16,16 @@ import {
   readCode,
 } from '../shared/online/protocol';
 import type { ServerMessage } from '../shared/online/protocol';
+import { gate } from '../shared/online/gate';
+import type { GateSettings } from '../shared/online/gate';
 import { FIRST_GAME, isGameId } from '../shared/catalog';
 import type { GameId } from '../shared/catalog';
 import { Refusal, Room } from '../shared/online/room';
 import type { SavedRoom } from '../shared/online/room';
 import { RULES } from './rules';
 
-interface Env {
+interface Env extends GateSettings {
+  ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace<GameRoom>;
 }
 
@@ -67,9 +70,15 @@ function sameOrigin(request: Request): boolean {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    // Every page is served before the Worker is asked, so this one is mistyped
-    // or gone. Only for people: a missing script must stay an error.
-    if (!pathname.startsWith('/api/') && request.headers.get('Accept')?.includes('text/html')) {
+    const refusal = await gate(request, env);
+    if (refusal) return refusal;
+
+    if (!pathname.startsWith('/api/')) {
+      const file = await env.ASSETS.fetch(request);
+      // Mistyped or gone: go to the main page. Only for people: a missing
+      // script must stay an error.
+      const isPage = request.headers.get('Accept')?.includes('text/html');
+      if (file.status !== 404 || !isPage) return file;
       return Response.redirect(new URL('/', request.url).href, 302);
     }
 
