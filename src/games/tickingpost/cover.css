@@ -6,6 +6,9 @@
 
 .tickingpost-title {
   font-family: 'Saira Stencil One', Impact, sans-serif;
+  /* One line, so that the parcel shows under it. */
+  font-size: 0.78em;
+  white-space: nowrap;
   font-weight: 400;
   text-transform: uppercase;
   color: #ffeccb;
