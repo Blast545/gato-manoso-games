@@ -38,7 +38,7 @@ export function Results({
   children: ReactNode;
 }): JSX.Element {
   const scores = state.scores ?? [];
-  const row = (label: ReactNode, value: (s: Score) => number, key: string): JSX.Element => (
+  const row = (label: ReactNode, value: (s: Score) => ReactNode, key: string): JSX.Element => (
     <tr key={key}>
       <th scope="row">{label}</th>
       {scores.map((s, i) => (
@@ -79,12 +79,17 @@ export function Results({
                 <>
                   <HabitatIcon habitat={h} /> {HABITAT_NAME[h]}
                 </>,
-                (s) => s.habitats[h],
+                (s) => (
+                  <>
+                    {s.habitats[h]}
+                    {s.leads !== undefined && s.leads[h] > 0 && <span className="lead"> +{s.leads[h]}</span>}
+                  </>
+                ),
                 h,
               ),
             )}
-            {row('Smallest area again', (s) => s.balance, 'balance')}
-            {row('Every two fireflies', (s) => s.fireflies, 'fireflies')}
+            {state.edition === 1 && row('Smallest area again', (s) => s.balance, 'balance')}
+            {row(state.edition === 1 ? 'Every two fireflies' : 'Fireflies', (s) => s.fireflies, 'fireflies')}
           </tbody>
           <tfoot>{row('Total', (s) => s.total, 'total')}</tfoot>
         </table>

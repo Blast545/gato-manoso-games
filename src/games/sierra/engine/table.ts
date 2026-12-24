@@ -1,6 +1,6 @@
 // A game in progress as the app keeps it: the position, the log, and the moves
-// that can still be taken back. New land and animals only appear when a turn
-// ends, so every move of the current turn can be undone.
+// that can still be taken back: all of the current turn since new animals last
+// came onto the trail.
 
 import type { Table as SharedTable } from '../../../shared/rules';
 import type { Sierra } from '../rules';
@@ -23,12 +23,10 @@ export function play(table: Table, action: Action, reason: string | null): Table
   const added = state.log
     .slice(before.log.length)
     .map((entry, i) => (reason && i === 0 ? { ...entry, reason } : entry));
-  return {
-    state,
-    log: [...table.log, ...added],
-    trail:
-      state.turn === before.turn ? { states: [...table.trail.states, before], sealed: false } : NOTHING,
-  };
+  let trail: Table['trail'] = { ...table.trail, states: [...table.trail.states, before] };
+  if (action.type === 'renew' || action.type === 'disperse') trail = { states: [], sealed: true };
+  if (state.turn !== before.turn) trail = NOTHING;
+  return { state, log: [...table.log, ...added], trail };
 }
 
 /** Return to a position on the trail; null when there is no such position. */
@@ -38,6 +36,6 @@ export function rewind(table: Table, index: number): Table | null {
   return {
     state,
     log: table.log.slice(0, state.log.length),
-    trail: { states: table.trail.states.slice(0, index), sealed: false },
+    trail: { ...table.trail, states: table.trail.states.slice(0, index) },
   };
 }

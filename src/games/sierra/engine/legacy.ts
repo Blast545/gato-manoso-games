@@ -1,11 +1,14 @@
-// Games that began before land came in threes. The rules are the same, so such
-// games only need their own pieces.
+// Games that began before every piece was a triangle. They keep their own
+// pieces and the rules of the first edition: a firefly joins the land that has
+// waited longest and can pay for moving an animal, and the smallest area
+// counts twice. `GameState.edition` tells the rules apart.
+// Three: pieces of three hexagons in three shapes, two animals with each, ten rounds.
 // Four: pieces of four hexagons, two animals with each, nine rounds.
 // Two: pieces of two hexagons, one animal with each, sixteen rounds, and every
 // animal at home anywhere in its habitats. Positions stored back then also
 // need a translation.
 
-import { ANIMALS, HABITATS, addDen, residents } from './data';
+import { ANIMALS, HABITATS, addDen, residents, threes } from './data';
 import type { Animal, Habitat, Piece, Tile } from './data';
 import type { GameState } from './types';
 
@@ -19,8 +22,9 @@ export interface Edition {
   pieces: () => Piece[];
 }
 
-export const OLD_EDITIONS: Record<2 | 4, Edition> = {
+export const OLD_EDITIONS: Record<2 | 3 | 4, Edition> = {
   2: { rounds: OLD_ROUNDS, company: 1, pieces: oldPieces },
+  3: { rounds: 10, company: 2, pieces: () => threes(['row', 'bend', 'clover']) },
   4: { rounds: 9, company: 2, pieces: fourPieces },
 };
 
@@ -58,9 +62,10 @@ const FOUR_BLENDS: readonly (readonly [number, number, number, number])[] = [
 ];
 
 /**
- * The 60 pieces of four, in the order that saved games were shuffled from. Each piece has one tile without animals, one with both
- * residents of its habitat and two with one of them, which take turns. Every
- * other piece has a den on one of these two.
+ * The 60 pieces of four, in the order that saved games were shuffled from. Each
+ * piece has one tile without animals, one with both residents of its habitat
+ * and two with one of them, which take turns. Every other piece has a den on
+ * one of these two.
  */
 function fourPieces(): Piece[] {
   const pieces: Piece[] = [];
@@ -93,7 +98,7 @@ interface OldCell extends Omit<OldHalf, 'habitat'> {
   animal: Animal | null;
 }
 
-interface OldState extends Omit<GameState, 'rounds' | 'players' | 'lots' | 'piece' | 'animals' | 'released' | 'stack'> {
+interface OldState extends Omit<GameState, 'edition' | 'rounds' | 'players' | 'lots' | 'piece' | 'animals' | 'released' | 'stack'> {
   players: { land: Record<string, OldCell>; fireflies: number }[];
   lots: { piece: OldHalf[]; animal: Animal; fireflies: number }[];
   piece: OldHalf[] | null;
@@ -103,11 +108,13 @@ interface OldState extends Omit<GameState, 'rounds' | 'players' | 'lots' | 'piec
 }
 
 /** A position as it is stored today, whenever it was stored. */
-export function upToDate(stored: GameState | OldState): GameState {
-  if ('rounds' in stored) return stored;
+export function upToDate(stored: GameState | Omit<GameState, 'edition'> | OldState): GameState {
+  if ('edition' in stored) return stored;
+  if ('rounds' in stored) return { ...stored, edition: 1 };
   const { animal, ...rest } = stored;
   return {
     ...rest,
+    edition: 1,
     rounds: OLD_ROUNDS,
     players: stored.players.map((p) => ({
       ...p,

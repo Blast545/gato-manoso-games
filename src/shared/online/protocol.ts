@@ -5,7 +5,7 @@ import type { GameId } from '../catalog';
 import type { BotSpeed, GameTypes, Trail } from '../rules';
 
 /** Raise this when messages change shape, so old open pages ask to reload. */
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 
 export const NAME_LENGTH = 12;
 

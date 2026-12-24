@@ -34,10 +34,10 @@ export interface Tile {
  * The first is at 0,0, and the piece turns around it.
  */
 export const SHAPES = {
+  clover: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 0, r: 1 }],
+  // Only in games that began before every piece was a triangle.
   row: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }],
   bend: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: 1 }],
-  clover: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 0, r: 1 }],
-  // Only in games that began when land came in fours or twos.
   diamond: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 2, r: -1 }],
   wave: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: 1 }, { q: 2, r: 1 }],
   arch: [{ q: 0, r: 0 }, { q: 1, r: -1 }, { q: 2, r: -1 }, { q: 2, r: 0 }],
@@ -56,6 +56,8 @@ export const LOTS = 4;
 /** Animals that come with every piece of land. */
 export const COMPANY = 2;
 export const ANIMALS_EACH = 20;
+/** This many of one kind on the trail are a crowd, which may be sent back for free. */
+export const CROWD = 4;
 
 /** Which habitats a piece joins, by their place in HABITATS counted from `a`. */
 const BLENDS: readonly (readonly [number, number, number])[] = [
@@ -65,17 +67,20 @@ const BLENDS: readonly (readonly [number, number, number])[] = [
   [0, 3, 1],
 ];
 
+/** The 60 pieces of a game, all of them triangles. */
+export const allPieces = (): Piece[] => threes(['clover', 'clover', 'clover']);
+
 /**
- * 60 pieces: every shape in twenty blends of habitats, so that all habitats
- * are equally common. Every tile has an animal: one shows both residents of
+ * 60 pieces of three: twenty blends of habitats in each of these shapes, so
+ * that all habitats are equally common. Every tile has an animal: one shows both residents of
  * its habitat and the others one of them, taking turns. Every other piece has
  * a den on one of these two.
  */
-export function allPieces(): Piece[] {
+export function threes(shapes: readonly [Shape, Shape, Shape]): Piece[] {
   const pieces: Piece[] = [];
   const next = Object.fromEntries(HABITATS.map((h) => [h, 0])) as Record<Habitat, number>;
   const dens = Object.fromEntries(ANIMALS.map((a) => [a, 0])) as Record<Animal, number>;
-  (['row', 'bend', 'clover'] as const).forEach((shape, i) => {
+  shapes.forEach((shape, i) => {
     BLENDS.forEach((blend, b) => {
       const shared = (i + b) % 3;
       HABITATS.forEach((_, a) => {
