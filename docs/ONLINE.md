@@ -45,3 +45,7 @@ The free Cloudflare plan is enough and asks for no card.
 From a computer, `npx wrangler login` and `npm run deploy` do the same.
 Games in progress survive an update. Links from before there were several games
 (`/?room=CODE`) still work, and rooms stored back then are Small World rooms.
+
+Every pull request gets a preview at an address of its own, set up under `previews` in
+`wrangler.jsonc`. Its rooms are separate from the live ones. A binding added for the
+live site must be added there too.
