@@ -9,11 +9,14 @@ page and can be installed on a phone.
 | Small World Underground, 2 to 5 players | `/smallworld/` | [docs/smallworld](docs/smallworld/) |
 | Brass: Birmingham, 2 to 4 players | `/brass/` | [docs/brass](docs/brass/) |
 | Sierra Mansa, 1 to 4 players | `/sierra/` | [docs/sierra](docs/sierra/) |
+| Moonwrack, 2 to 4 players | `/moonwrack/` | [docs/moonwrack](docs/moonwrack/) |
 
 [docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
 add one.
 
 ![The main page](docs/screenshots/main-page.jpg)
+
+![Moonwrack, on a computer](docs/moonwrack/screenshots/desktop.jpg)
 
 ![Brass: Birmingham in the Rail Era, on a computer](docs/brass/screenshots/desktop.jpg)
 

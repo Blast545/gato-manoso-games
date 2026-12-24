@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way, and so does **Sierra Mansa** (1–4 players), an original wildlife tile puzzle. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
+A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way, and so does **Sierra Mansa** (1–4 players), an original wildlife tile puzzle, and **Moonwrack** (2–4 players), an original card game. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
 
 ## Commands
 
@@ -45,6 +45,7 @@ src/games/smallworld/
   rules.ts    the game as the shared code sees it (GameRules)
 src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
 src/games/sierra/  Sierra Mansa, same folders; see "Sierra Mansa" below
+src/games/moonwrack/   Moonwrack, same folders; see "Moonwrack" below
 src/shared/
   catalog.ts  every game: title, address, storage keys
   rules.ts    GameRules, the contract each game fulfils
@@ -70,6 +71,13 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `engine/scoring.ts` holds the fifteen goals. A goal's `text` is what players read, and its `example` is drawn in the game and tested, so change the three together.
 - `ui/laying.ts` turns taps into a placement by filtering the legal ones. The points shown on the map come from `gain` in `engine/actions.ts`.
 - Tests: `npx vitest run src/games/sierra`, `npx playwright test src/games/sierra`.
+
+### Moonwrack
+
+- Every card is data in `engine/data.ts`: the engine carries it out and `ui/Effects.tsx` words it from the same fields. A new kind of effect needs both, and a value in `bots/evaluate.ts`.
+- `docs/moonwrack/RULES.md` has the rules and rulings `[M#]`. A turn is one action, so there is no undo; `ui/CardDialog.tsx` confirms each action instead.
+- Curio pictures come from `scripts/make-moonwrack-icons.mjs`; landmarks and wreckers are drawn in `ui/art/`.
+- Tests: `npx vitest run src/games/moonwrack`, `npx playwright test src/games/moonwrack`.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.
 
