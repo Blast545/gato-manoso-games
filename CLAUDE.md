@@ -79,6 +79,7 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 
 - Every card is data in `engine/data.ts`: the engine carries it out and `ui/Effects.tsx` words it from the same fields. A new kind of effect needs both, and a value in `bots/evaluate.ts`.
 - `docs/moonwrack/RULES.md` has the rules and rulings `[M#]`. A turn is one action, so there is no undo; `ui/CardDialog.tsx` confirms each action instead.
+- A storm waits in `state.storm` while its victims answer, so `chooser` may be someone whose turn it is not.
 - Curio pictures come from `scripts/make-moonwrack-icons.mjs`; landmarks and wreckers are drawn in `ui/art/`.
 - Tests: `npx vitest run src/games/moonwrack`, `npx playwright test src/games/moonwrack`.
 

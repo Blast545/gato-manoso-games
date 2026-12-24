@@ -3,6 +3,7 @@
 // result is a playable position, with unseen cards in an arbitrary fixed order.
 
 import { cloneState } from './actions';
+import { isPacking } from './queries';
 import { hashString, seedRng, shuffled } from './rng';
 import type { GameState } from './types';
 
@@ -22,10 +23,11 @@ export function getVisibleState(state: GameState, viewer: number): GameState {
   };
 
   const others = s.players.filter((_, i) => i !== viewer);
-  // While satchels are packed, rivals' cards could be anything not in sight.
-  const pool = hide([...others.flatMap((p) => [...p.hand, ...p.satchel]), ...s.unused]);
+  // Until the game begins, rivals' cards could be anything not in sight.
+  const pool = hide([...others.flatMap((p) => [...p.packet, ...p.hand, ...p.satchel]), ...s.unused]);
   const deal = (n: number): string[] => pool.splice(0, n);
   for (const p of others) {
+    p.packet = deal(p.packet.length);
     p.hand = deal(p.hand.length);
     p.satchel = deal(p.satchel.length);
   }
@@ -34,7 +36,7 @@ export function getVisibleState(state: GameState, viewer: number): GameState {
   const me = s.players[viewer];
   if (me) me.satchel = hide(me.satchel);
 
-  if (s.phase === 'pack') {
+  if (isPacking(s)) {
     const wreckers = hide([
       ...others.flatMap((p) => [...p.offers, ...(p.wrecker ? [p.wrecker] : [])]),
       ...s.unusedWreckers,

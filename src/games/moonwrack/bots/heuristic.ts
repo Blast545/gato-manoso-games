@@ -48,16 +48,30 @@ export function chooseAction(s: GameState): BotDecision {
   const p = s.players[seat];
   const legal = getLegalActions(s);
   if (!p) throw new Error('nobody to move');
-  if (s.phase === 'pack') {
-    const [action] = best(legal, (a) => (a.type === 'pack' ? openingWorth(s, p, a.wrecker, a.keep) : 0));
+  if (s.phase === 'draft' || s.phase === 'pack') {
+    const [action] = best(legal, (a) => {
+      if (a.type === 'pack') return openingWorth(s, p, a.wrecker, p.hand);
+      if (a.type !== 'pick') return 0;
+      return Math.max(...p.offers.map((wrecker) => openingWorth(s, p, wrecker, [...p.hand, a.card])));
+    });
     return { action, reason: '' };
   }
-  const after = (state: GameState, a: Action): GameState => applyAction(state, a);
+  /** Rivals are expected to take a storm as it comes. */
+  const after = (state: GameState, a: Action): GameState => {
+    let next = applyAction(state, a);
+    while (next.storm) next = applyAction(next, { type: 'brace' });
+    return next;
+  };
   if (s.phase === 'lantern') {
     const [action] = best(legal, (a) => {
       const id = a.type === 'lantern' ? a.lantern : '';
       return { pilot: 5, smuggler: 4, guide: 3, reader: 2 }[id] ?? 1;
     });
+    return { action, reason: '' };
+  }
+
+  if (s.storm) {
+    const [action] = best(legal, (a) => evaluate(after(s, a), seat));
     return { action, reason: '' };
   }
 

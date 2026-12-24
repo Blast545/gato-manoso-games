@@ -64,6 +64,7 @@ function PowerLine({ power }: { power: Power }): JSX.Element {
   if (power.gain) gives.push(<span key="gain">gain <Pips of={power.gain} /></span>);
   if (power.gainOne) gives.push(<span key="gainOne">gain {power.gainOne} of any one kind</span>);
   if (power.lamps) gives.push(<span key="lamps">light {power.lamps === 1 ? 'a lamp' : `${power.lamps} lamps`} here</span>);
+  if (power.stow) gives.push(<span key="stow">put <Pips of={power.stow} /> on this for the next hour</span>);
   if (power.draw) gives.push(<span key="draw">draw {power.draw === 1 ? 'a curio' : `${power.draw} curios`}</span>);
   if (power.wake) gives.push(<span key="wake">wake a tired {power.wake === 'any' ? 'card' : ONE[power.wake]}</span>);
   if (power.storm) gives.push(<span key="storm">storm {power.storm}</span>);
@@ -84,7 +85,7 @@ function PowerLine({ power }: { power: Power }): JSX.Element {
 function PassiveLine({ passive }: { passive: Passive }): JSX.Element {
   switch (passive.type) {
     case 'ward':
-      return <p><b>Shelter</b> storms spare you</p>;
+      return <p><b>Shelter</b> tire this to escape a storm</p>;
     case 'less':
       return <p><b>{capital(ONE[passive.what])}s</b> cost you <Pips of={passive.off} /> less</p>;
     case 'onPlay':

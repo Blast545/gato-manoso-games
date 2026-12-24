@@ -13,13 +13,16 @@ export interface TileProps {
   cost?: Bundle | undefined;
   points?: number;
   lamps?: number;
+  /** Essences waiting on it for the next hour. */
+  stowed?: Bundle | undefined;
   /** Something can be done with it now. */
   ready?: boolean;
   tired?: boolean;
   picked?: boolean;
   /** Said over the picture. */
   note?: string | undefined;
-  onOpen: (id: string) => void;
+  /** Without it the card is only shown. */
+  onOpen?: ((id: string) => void) | undefined;
 }
 
 const KIND: Record<string, string> = {
@@ -30,13 +33,14 @@ export const kindOf = (id: string): string => {
   return kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : (KIND[group] ?? '');
 };
 
-export function CardTile({ id, cost, points = 0, lamps, ready, tired, picked, note, onOpen }: TileProps): JSX.Element {
+export function CardTile({ id, cost, points = 0, lamps, stowed, ready, tired, picked, note, onOpen }: TileProps): JSX.Element {
   const card = cardOf(id);
   const classes = ['tile', card.group, ready && 'ready', tired && 'tired', picked && 'picked', note && 'noted'];
   return (
     <button
       className={classes.filter(Boolean).join(' ')}
-      onClick={() => onOpen(id)}
+      onClick={() => onOpen?.(id)}
+      disabled={!onOpen}
       aria-pressed={picked}
       data-testid={`tile-${id}`}
     >
@@ -47,6 +51,7 @@ export function CardTile({ id, cost, points = 0, lamps, ready, tired, picked, no
             {points}
           </span>
         )}
+        {stowed && <span className="tile-stowed"><Pips of={stowed} /></span>}
         {note && <span className="tile-note">{note}</span>}
         {tired && <span className="tile-note">Tired</span>}
       </span>

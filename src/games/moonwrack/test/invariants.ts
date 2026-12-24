@@ -19,7 +19,7 @@ export function checkInvariants(s: GameState): void {
     same(
       [
         ...s.unused,
-        ...players.flatMap((p) => [...p.hand, ...p.satchel, ...p.scrap]),
+        ...players.flatMap((p) => [...p.packet, ...p.hand, ...p.satchel, ...p.scrap]),
         ...onTables.filter((id) => curio.has(id)),
       ],
       CURIOS,
@@ -42,6 +42,8 @@ export function checkInvariants(s: GameState): void {
   for (const id of Object.keys(s.lamps)) {
     check([...onTables, ...players.map((p) => p.wrecker)].includes(id), 'lamps burn on cards in play');
   }
+  for (const id of Object.keys(s.stowed)) check(onTables.includes(id), 'essences wait on cards in play');
+  if (s.storm) check(s.storm.waiting[0] === s.chooser, 'whom the storm reached is to answer');
   check(s.round <= LAST_ROUND, 'the sea comes back');
   if (s.phase === 'play') check(players[s.chooser]?.retired === false, 'the player to move is out');
 }
