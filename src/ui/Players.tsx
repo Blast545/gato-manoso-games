@@ -5,6 +5,7 @@ import { POWER_HELP, POWERS, RACE_HELP, RACES } from '../engine/data';
 import type { PowerId, RaceId } from '../engine/data';
 import { activeRegionIds, declinedRegionIds } from '../engine/queries';
 import type { GameState } from '../engine/types';
+import type { SeatView } from '../online/protocol';
 import { Creature } from './art/creatures';
 import { Icon } from './art/Icon';
 import { PLAYER_COLORS, PLAYER_TEXT } from './glyphs';
@@ -33,10 +34,13 @@ export function RaceBadge({
 export function PlayersBar({
   state,
   human,
+  seats,
   onOpen,
 }: {
   state: GameState;
   human: number;
+  /** Who is at the table, in an online game. */
+  seats?: SeatView[] | undefined;
   onOpen: (player: number) => void;
 }): JSX.Element {
   return (
@@ -46,6 +50,8 @@ export function PlayersBar({
         const acting = state.chooser === i && !state.gameOver;
         const color = PLAYER_COLORS[i] ?? '#999';
         const regions = activeRegionIds(state, i).length + declinedRegionIds(state, i).length;
+        const seat = seats?.[i];
+        const away = seat && !seat.online ? (seat.standIn ? 'bot plays' : 'away') : null;
         const showCoins = i === human || state.gameOver;
         return (
           <button
@@ -61,6 +67,7 @@ export function PlayersBar({
                 {name}
                 {i === human && name !== 'You' ? ' (you)' : ''}
               </span>
+              {away && <span className="player-away">{away}</span>}
               <span className="player-combo">
                 {p.active ? comboName(p.active.race, p.active.power) : 'No active race'}
               </span>

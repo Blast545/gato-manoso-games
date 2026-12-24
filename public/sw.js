@@ -8,7 +8,7 @@
 // A cache-first shell (the previous version) froze the installed PWA on its
 // first-cached build forever — the static cache name meant `activate` never
 // evicted it. Bump CACHE whenever this logic changes to purge old entries.
-const CACHE = 'swu-shell-v3';
+const CACHE = 'swu-shell-v4';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-180.png'];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   // Network-first for navigations: always try the network so new builds load,
   // and keep the cached shell fresh for offline use.

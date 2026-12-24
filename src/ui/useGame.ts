@@ -3,26 +3,16 @@
 // action. The UI contains no rules logic — it only dispatches engine actions.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyAction, getLegalActions } from '../engine/actions';
-import { createInitialState } from '../engine/setup';
-import { EMPTY_TRAIL, extendTrail } from '../engine/undo';
-import type { Trail } from '../engine/undo';
-import { getVisibleState } from '../engine/visibility';
-import { chooseAction } from '../bots/heuristic';
+import { botDecision, botDelay } from '../bots/turn';
+import type { BotSpeed } from '../bots/turn';
+import { newTable, play, rewind } from '../engine/table';
+import type { Table } from '../engine/table';
+import { EMPTY_TRAIL } from '../engine/undo';
+import type { TrailPhases } from '../engine/undo';
 import type { Action, GameConfig, GameState, LogEntry } from '../engine/types';
 
 const SAVE_KEY = 'swu-save-v1';
 const SPEED_KEY = 'swu-speed';
-
-export type BotSpeed = 'normal' | 'fast';
-
-/** Pause before a bot acts: long enough on conquests to follow the attack. */
-function botDelay(speed: BotSpeed, phase: GameState['phase']): number {
-  if (speed === 'fast') return 120;
-  if (phase === 'conquest') return 850;
-  if (phase === 'pickCombo' || phase === 'startTurn') return 600;
-  return 220;
-}
 
 function loadSpeed(): BotSpeed {
   try {
@@ -38,19 +28,24 @@ export interface SaveData {
   reasons: (string | null)[];
 }
 
-export interface GameStore {
+/** What the game screen needs, whether the game runs here or on the server. */
+export interface TableStore {
   state: GameState | null;
   uiLog: LogEntry[];
+  /** The seat played on this device; -1 when only watching. */
   humanSeat: number;
-  startGame: (config: GameConfig) => void;
   dispatch: (action: Action) => void;
   /** The human's moves that can still be taken back. */
-  trail: Trail;
+  trail: TrailPhases;
   /** Return to a position on the trail. */
   goBack: (index: number) => void;
-  resign: () => void;
   speed: BotSpeed;
   setSpeed: (speed: BotSpeed) => void;
+}
+
+export interface GameStore extends TableStore {
+  startGame: (config: GameConfig) => void;
+  resign: () => void;
 }
 
 export function loadSave(): SaveData | null {
@@ -67,31 +62,6 @@ export function loadSave(): SaveData | null {
 
 export function clearSave(): void {
   localStorage.removeItem(SAVE_KEY);
-}
-
-/** Everything that changes when a move is made or taken back. */
-interface Table {
-  state: GameState;
-  log: LogEntry[];
-  trail: Trail;
-}
-
-function newTable(config: GameConfig): Table {
-  const state = createInitialState(config, config.seed);
-  return { state, log: [...state.log], trail: EMPTY_TRAIL };
-}
-
-function play(table: Table, action: Action, reason: string | null): Table {
-  const before = table.state;
-  const state = applyAction(before, action);
-  const added = state.log
-    .slice(before.log.length)
-    .map((entry, i) => (reason && i === 0 ? { ...entry, reason } : entry));
-  return {
-    state,
-    log: [...table.log, ...added],
-    trail: extendTrail(table.trail, before, action, state),
-  };
 }
 
 function replay(save: SaveData): Table {
@@ -161,21 +131,14 @@ export function useGame(initialSave: SaveData | null): GameStore {
     (index: number) => {
       const current = tableRef.current;
       const save = saveRef.current;
-      const target = current?.trail.states[index];
+      const target = current && rewind(current, index);
       if (!current || !save || !target) return;
       const kept = save.actions.length - (current.trail.states.length - index);
-      commit(
-        {
-          state: target,
-          log: current.log.slice(0, target.log.length),
-          trail: { ...current.trail, states: current.trail.states.slice(0, index) },
-        },
-        {
-          config: save.config,
-          actions: save.actions.slice(0, kept),
-          reasons: save.reasons.slice(0, kept),
-        },
-      );
+      commit(target, {
+        config: save.config,
+        actions: save.actions.slice(0, kept),
+        reasons: save.reasons.slice(0, kept),
+      });
     },
     [commit],
   );
@@ -198,21 +161,10 @@ export function useGame(initialSave: SaveData | null): GameStore {
   // delay so the log is followable.
   useEffect(() => {
     if (!state || state.gameOver) return;
-    const chooser = state.chooser;
-    const controller = state.config.players[chooser]?.controller;
-    if (controller !== 'bot') return;
+    if (state.config.players[state.chooser]?.controller !== 'bot') return;
     const timer = window.setTimeout(() => {
-      const visible = getVisibleState(state, chooser);
-      let decision;
-      try {
-        decision = chooseAction(visible, chooser);
-      } catch {
-        // Absolute fallback: the bot must never stall the game.
-        const legal = getLegalActions(state);
-        if (legal.length === 0) return;
-        decision = { action: legal[0] as Action, reason: 'fallback' };
-      }
-      dispatchInternal(decision.action, decision.reason);
+      const decision = botDecision(state);
+      if (decision) dispatchInternal(decision.action, decision.reason);
     }, botDelay(speed, state.phase));
     return () => window.clearTimeout(timer);
   }, [state, speed, dispatchInternal]);

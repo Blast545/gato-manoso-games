@@ -3,3 +3,4 @@ dist
 selfplay-failures
 playwright-report
 test-results
+.wrangler

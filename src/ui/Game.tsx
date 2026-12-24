@@ -21,7 +21,8 @@ import type { HelpKind } from './Help';
 import { Log, plainLogText } from './Log';
 import { PlayerDetails, PlayersBar } from './Players';
 import { MapKey, RegionCard } from './RegionCard';
-import type { GameStore } from './useGame';
+import type { SeatView } from '../online/protocol';
+import type { TableStore } from './useGame';
 import { useTall, useWide } from './useWide';
 
 /** Region taps that mean something without first pressing a button. */
@@ -49,8 +50,22 @@ type Modal =
   | { kind: 'decline' }
   | { kind: 'menu' };
 
+/** What an online game adds to the table. */
+export interface OnlineTable {
+  seats: SeatView[];
+  connected: boolean;
+  /** Let a bot play for someone who is away. */
+  standIn: (seat: number) => void;
+  /** Back to the lobby with the same players. */
+  again: () => void;
+  invite: () => void;
+  /** Offered to spectators: play for someone who is away. */
+  takeSeat: () => void;
+}
+
 export interface GameProps {
-  store: GameStore;
+  store: TableStore;
+  online?: OnlineTable;
   /** Leave the table; the game stays saved. */
   onMenu: () => void;
   /** Throw this game away. */
@@ -58,7 +73,7 @@ export interface GameProps {
   onShowRules: () => void;
 }
 
-export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Element {
+export function Game({ store, online, onMenu, onExit, onShowRules }: GameProps): JSX.Element {
   const state = store.state as GameState;
   const map = getMap(state);
   const human = store.humanSeat;
@@ -149,6 +164,9 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
 
   const shown = hovered ?? selected;
   const drafting = isHumanTurn && (state.phase === 'pickCombo' || state.phase === 'mimeSwap');
+  const waitingFor = state.config.players[state.chooser]?.name;
+  const chooserSeat = online?.seats[state.chooser];
+  const stalled = chooserSeat !== undefined && !chooserSeat.online && !chooserSeat.standIn;
   const lastLine = store.uiLog[store.uiLog.length - 1];
   const log = <Log entries={store.uiLog} map={map} onPoint={setHovered} onOpen={showRegion} />;
 
@@ -164,7 +182,10 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
           </strong>
           <span className="pips" aria-hidden="true">
             {Array.from({ length: state.maxTurns }, (_, i) => (
-              <i key={i} className={i + 1 < state.turn ? 'past' : i + 1 === state.turn ? 'now' : ''} />
+              <i
+                key={i}
+                className={i + 1 < state.turn ? 'past' : i + 1 === state.turn ? 'now' : ''}
+              />
             ))}
           </span>
         </div>
@@ -173,7 +194,18 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
         </button>
       </header>
 
-      <PlayersBar state={state} human={human} onOpen={(player) => setModal({ kind: 'player', player })} />
+      <PlayersBar
+        state={state}
+        human={human}
+        seats={online?.seats}
+        onOpen={(player) => setModal({ kind: 'player', player })}
+      />
+
+      {online && !online.connected && (
+        <p className="connection" role="status" data-testid="reconnecting">
+          Connection lost. Reconnecting…
+        </p>
+      )}
 
       <main className="stage">
         {wide || tab === 'board' ? (
@@ -247,11 +279,27 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
 
       <footer className="controls">
         {state.gameOver ? (
-          <GameOverPanel state={state} onExit={onExit} />
+          <GameOverPanel state={state}>
+            {online && human >= 0 && (
+              <button className="primary" data-testid="play-again" onClick={online.again}>
+                Play again together
+              </button>
+            )}
+            <button className={online ? '' : 'primary'} onClick={onExit}>
+              {online ? 'Leave' : 'New game'}
+            </button>
+          </GameOverPanel>
         ) : !isHumanTurn ? (
           <div className="waiting" data-testid="waiting">
-            <strong>{state.config.players[state.chooser]?.name} is playing…</strong>
+            <strong>
+              {waitingFor} {stalled ? 'is away' : 'is playing…'}
+            </strong>
             {lastLine && <span>{plainLogText(lastLine.text, map)}</span>}
+            {stalled && human >= 0 && (
+              <button data-testid="stand-in" onClick={() => online?.standIn(state.chooser)}>
+                Let a bot play until {waitingFor} is back
+              </button>
+            )}
           </div>
         ) : inspecting ? (
           <div className="waiting">
@@ -315,7 +363,7 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
         </Dialog>
       )}
       {modal?.kind === 'menu' && (
-        <Dialog title="Paused" onClose={() => setModal(null)}>
+        <Dialog title={online ? 'Menu' : 'Paused'} onClose={() => setModal(null)}>
           <button className="big primary" onClick={() => setModal(null)}>
             <b>Back to the game</b>
           </button>
@@ -323,16 +371,40 @@ export function Game({ store, onMenu, onExit, onShowRules }: GameProps): JSX.Ele
             className="big"
             onClick={() => store.setSpeed(store.speed === 'fast' ? 'normal' : 'fast')}
           >
-            <b>Opponents play {store.speed === 'fast' ? 'fast' : 'at normal speed'}</b>
+            <b>
+              {online ? 'Bots' : 'Opponents'} play{' '}
+              {store.speed === 'fast' ? 'fast' : 'at normal speed'}
+            </b>
             <span>Tap to switch to {store.speed === 'fast' ? 'normal speed' : 'fast'}</span>
           </button>
-          <button className="big" onClick={onMenu}>
-            <b>Save and leave</b>
-          </button>
-          <button className="big warn" onClick={onExit}>
-            <b>Abandon this game</b>
-            <span>It cannot be resumed</span>
-          </button>
+          {online ? (
+            <>
+              {human < 0 && (
+                <button className="big" onClick={online.takeSeat}>
+                  <b>Take a seat</b>
+                  <span>Play for someone who is away</span>
+                </button>
+              )}
+              <button className="big" onClick={online.invite}>
+                <b>Share the link</b>
+                <span>To come back from another device, or to watch</span>
+              </button>
+              <button className="big" onClick={onMenu}>
+                <b>Leave the table</b>
+                <span>Your seat stays yours; the start screen brings you back</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="big" onClick={onMenu}>
+                <b>Save and leave</b>
+              </button>
+              <button className="big warn" onClick={onExit}>
+                <b>Abandon this game</b>
+                <span>It cannot be resumed</span>
+              </button>
+            </>
+          )}
         </Dialog>
       )}
     </div>
@@ -384,7 +456,8 @@ function quoteText(a: ConquestAction, q: ConquestQuote): string {
 function conquestLabel(a: Action): string {
   if (a.type === 'wispConquer') return 'Roll the Will-o’-Wisps’ die';
   if (a.type === 'vampirize') return 'Turn the lone defender with Vampire';
-  if (a.type === 'orbConquer') return `Turn the lone defender with the Shiny Orb${a.viaBag ? ' (from the Bag)' : ''}`;
+  if (a.type === 'orbConquer')
+    return `Turn the lone defender with the Shiny Orb${a.viaBag ? ' (from the Bag)' : ''}`;
   if (a.type !== 'finalConquest' && a.type !== 'conquer') return a.type;
   const extras: string[] = [];
   if (a.useSword) extras.push('the Killer Rabbit’s Sword');

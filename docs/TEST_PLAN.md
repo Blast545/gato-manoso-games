@@ -197,6 +197,21 @@ One scenario per power:
 - Dice, discoveries and passing the move clear the trail; "previous phase" leads
   to the last position of the phase before.
 
+## Online rooms (`room.test.ts`)
+- Whole games of 2 to 5 players with random moves chosen from what each device
+  was sent; legal moves there equal the real ones, and the room survives being
+  stored and restored throughout.
+- No device receives the seed, the dice, hidden stacks, other players' coins or
+  seat secrets.
+- Only the player to move may move or take back; forged moves are refused.
+- Lobby rights, seat limits, bots standing in, and returning to a seat.
+
+## Online E2E (`e2e/online.spec.ts`, against `wrangler dev`)
+- Three devices and a bot play to the same final score and log, then return to
+  the lobby together.
+- Reload, dropping out, a bot standing in, taking the seat back from another
+  device, watching, leaving and rejoining, and an unknown code.
+
 ## E2E (`e2e/game.spec.ts`, Playwright, iPhone 12 viewport 390×844)
 - Launch built app; new game vs 4 bots (max players); play a complete game
   through the real UI to a declared winner (human moves chosen by a simple

@@ -11,6 +11,12 @@ export interface Trail {
   sealed: boolean;
 }
 
+/** As much of a trail as the back buttons need. */
+export interface TrailPhases {
+  states: readonly { phase: Phase }[];
+  sealed: boolean;
+}
+
 export const EMPTY_TRAIL: Trail = { states: [], sealed: false };
 
 /** Did this move show the player a die roll or a face-down Place/Relic? */
@@ -43,8 +49,8 @@ export function extendTrail(
 
 /** Where "back to the previous phase" leads, as an index into the trail. */
 export function previousPhase(
-  trail: Trail,
-  current: GameState,
+  trail: TrailPhases,
+  current: { phase: Phase },
 ): { index: number; phase: Phase } | null {
   for (let index = trail.states.length - 1; index >= 0; index--) {
     const phase = trail.states[index]?.phase;

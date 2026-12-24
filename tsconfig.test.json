@@ -23,5 +23,6 @@
     "noImplicitOverride": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/server"]
 }
