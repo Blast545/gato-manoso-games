@@ -61,6 +61,7 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `engine/data.ts` and `engine/map.ts` hold every fact (tiles, cards, routes); `docs/brass/ASSUMPTIONS.md` has the rulings `[B#]` and which facts are not yet checked against a printed copy.
 - `engine/actions.ts`: an action is split into steps (`state.steps`). The engine settles a step that has one outcome and waits for a `take` or `gift` when there is a choice; `followUp` offers the second railway, tile or sale. A turn ends only with `endTurn`, so all of it can be undone.
 - `ui/plan.ts` turns taps into an action by filtering the legal ones; do not add legality to the components.
+- The pictures in `src/games/brass/art/` are rendered by `scripts/brass-art/` (see its README). After moving a town or route in `ui/mapLayout.ts`, render the land again; list new pictures in `brass/index.html` so they work offline.
 - Tests: `npx vitest run src/games/brass`, `npx playwright test src/games/brass`.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.

@@ -8,7 +8,8 @@ import { ranking } from '../engine/queries';
 import type { Action, GameState } from '../engine/types';
 import { Icon } from './art/Icon';
 import type { IconId } from './art/Icon';
-import { INDUSTRY_ICONS, colorOf, signed } from './looks';
+import { Piece } from './art/Piece';
+import { colorOf, signed } from './looks';
 import type { Field, Plan } from './plan';
 import { nameOf } from './Players';
 
@@ -110,7 +111,7 @@ export function IndustryChoice({
         >
           {industry ? (
             <>
-              <Icon id={INDUSTRY_ICONS[industry]} /> {INDUSTRY_NAMES[industry]}{' '}
+              <Piece id={industry} /> {INDUSTRY_NAMES[industry]}{' '}
               <span className="level">level {levels(industry)}</span>
             </>
           ) : (

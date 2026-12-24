@@ -1,63 +1,60 @@
 // One industry tile, drawn on a square of side SLOT.
 
 import type { JSX } from 'react';
-import { tileSpec } from '../engine/data';
+import { SELLABLE, tileSpec } from '../engine/data';
 import type { Tile } from '../engine/types';
-import { Mark } from './art/Icon';
-import { INDUSTRY_ICONS, colorOf, inkOf } from './looks';
+import { PieceMark, ROMAN } from './art/Piece';
+import { colorOf, faceOf } from './looks';
 import { SLOT } from './mapLayout';
 
-const CUBES = { coal: '#454c56', iron: '#e0762b' } as const;
+const HEXAGON = 'M-19 0L-10-16H10L19 0L10 16H-10Z';
 
 export function TileArt({ tile }: { tile: Tile }): JSX.Element {
   const spec = tileSpec(tile.industry, tile.level);
   const color = colorOf(tile.owner);
-  const ink = inkOf(tile.owner);
-  const icon = INDUSTRY_ICONS[tile.industry];
   if (tile.flipped) {
+    // Finished tiles go dark, so that the ones still at work stand out.
     return (
       <g>
-        <rect width={SLOT} height={SLOT} rx="10" fill={ink} stroke={color} strokeWidth="5" />
-        <Mark id={icon} x={SLOT / 2} y={27} size={36} fill="#fff6e0" />
-        <rect x="13" y={SLOT - 26} width={SLOT - 26} height="21" rx="10.5" fill="#ffd36b" />
-        <text x={SLOT / 2} y={SLOT - 9} className="tile-points">
-          {spec.vp}
-        </text>
+        <rect width={SLOT} height={SLOT} rx="6" fill="#2b2934" />
+        <rect y={SLOT / 2} width={SLOT} height={SLOT / 2} rx="6" fill={faceOf(tile.owner)} />
+        <PieceMark id={tile.industry} x={SLOT / 2} y={31} size={54} opacity={0.85} />
+        <rect x="2.5" y="2.5" width={SLOT - 5} height={SLOT - 5} rx="4.5" fill="none" stroke={color} strokeWidth="5" />
+        <g transform={`translate(${SLOT / 2} ${SLOT - 17})`}>
+          <path d={HEXAGON} fill="#15131a" stroke="#f3d08a" strokeWidth="2.5" />
+          <text y="8" className="tile-points">
+            {spec.vp}
+          </text>
+        </g>
       </g>
     );
   }
   const stock = Array.from({ length: tile.stock }, (_, i) => i);
-  const width = Math.min(11, 56 / Math.max(1, tile.stock));
+  const cube = tile.industry === 'brewery' ? 'beer' : tile.industry === 'iron' ? 'cubeIron' : 'cubeCoal';
+  const step = Math.min(17, 56 / Math.max(1, tile.stock));
   return (
     <g>
-      <rect width={SLOT} height={SLOT} rx="10" fill="#f7e9cb" stroke={color} strokeWidth="6" />
-      <Mark
-        id={icon}
-        x={SLOT / 2 + 4}
-        y={stock.length > 0 ? 30 : 38}
-        size={stock.length > 0 ? 38 : 46}
-        fill={ink}
-      />
-      <text x="8" y="22" className="tile-level">
-        {tile.level}
+      <rect width={SLOT} height={SLOT} rx="6" fill={faceOf(tile.owner)} />
+      <rect width={SLOT} height={SLOT} rx="6" fill="url(#sheen)" />
+      <PieceMark id={tile.industry} x={SLOT / 2 + 2} y={stock.length > 0 ? 33 : 38} size={stock.length > 0 ? 52 : 60} />
+      <rect x="1.5" y="1.5" width={SLOT - 3} height={SLOT - 3} rx="5" fill="none" stroke={color} strokeWidth="3" />
+      <text x="7" y="21" className="tile-level">
+        {ROMAN[tile.level]}
       </text>
-      {stock.map((i) => {
-        const x = SLOT / 2 + (i - (stock.length - 1) / 2) * (width + 1);
-        if (tile.industry === 'brewery') {
-          return <Mark key={i} id="beer" x={SLOT / 2 + (i - (stock.length - 1) / 2) * 21} y={SLOT - 14} size={20} fill="#8a4b14" />;
-        }
-        return (
-          <rect
-            key={i}
-            x={x - width / 2}
-            y={SLOT - 19}
-            width={width}
-            height="12"
-            rx="1.5"
-            fill={CUBES[tile.industry as keyof typeof CUBES]}
-          />
-        );
-      })}
+      {SELLABLE.includes(tile.industry) &&
+        Array.from({ length: spec.beer }, (_, i) => (
+          <PieceMark key={i} id="beer" x={SLOT - 13 - i * 13} y={14} size={17} />
+        ))}
+      {stock.length > 0 && <rect x="4" y={SLOT - 23} width={SLOT - 8} height="19" rx="4" fill="#0d0c12" opacity="0.62" />}
+      {stock.map((i) => (
+        <PieceMark
+          key={i}
+          id={cube}
+          x={SLOT / 2 + (i - (stock.length - 1) / 2) * step}
+          y={SLOT - 13.5}
+          size={cube === 'beer' ? 19 : 17}
+        />
+      ))}
     </g>
   );
 }

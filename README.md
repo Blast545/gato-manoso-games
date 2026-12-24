@@ -104,9 +104,10 @@ Place/Relic deck, opponents' coin totals, stack orders) is masked by
 
 - Race portraits, monsters, figures, terrain and the start screen are original
   drawings in `src/games/smallworld/ui/art/`. `node scripts/make-icons.mjs` renders the app icons
-  from them. Brass is drawn in `src/games/brass/ui/` and `scripts/make-brass-app-icons.mjs`.
+  from them. The pictures of Brass are our own 3D models, rendered by
+  `scripts/brass-art/`; its app icons come from `scripts/make-brass-app-icons.mjs`.
 - Power, relic and interface icons are from [game-icons.net](https://game-icons.net)
   by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   The start screens carry the same credit; keep it there.
-- Fonts: Skranji, Alegreya Sans and Abril Fatface, all under the SIL Open Font License
+- Fonts: Skranji, Alegreya Sans and Cinzel, all under the SIL Open Font License
   (license texts next to the font files).

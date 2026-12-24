@@ -2,24 +2,48 @@
 
 import type { CardId, Demand, Industry } from '../engine/data';
 import { INDUSTRY_NAMES, isIndustryCard, MERCHANT_TOWNS } from '../engine/data';
-import type { MerchantTown } from '../engine/data';
+import type { MerchantTown, Town } from '../engine/data';
 import { PLACE_NAMES } from '../engine/map';
-import type { IconId } from './art/Icon';
 
 export const PLAYER_COLORS = ['#e5604e', '#4fa8e6', '#77c45e', '#bb8cf0'] as const;
-/** The same colours, dark enough for drawings on a pale tile. */
-export const PLAYER_INKS = ['#a32a1c', '#155c92', '#2f6d1c', '#6a35a8'] as const;
+/** The same colours, deep enough for the painted pieces to stand on. */
+export const PLAYER_FACES = ['#b23a2c', '#2272ad', '#468a35', '#7a4bb8'] as const;
 
 export const colorOf = (player: number): string => PLAYER_COLORS[player] ?? '#999';
-export const inkOf = (player: number): string => PLAYER_INKS[player] ?? '#333';
+export const faceOf = (player: number): string => PLAYER_FACES[player] ?? '#555';
 
-export const INDUSTRY_ICONS: Record<Industry, IconId> = {
-  cotton: 'cotton',
-  goods: 'goods',
-  pottery: 'pottery',
-  coal: 'coal',
-  iron: 'iron',
-  brewery: 'brewery',
+export type Region = 'derwent' | 'potteries' | 'coalfield' | 'ironcountry' | 'city';
+
+/** Towns share a colour, on the map and on their cards, with their part of the country. */
+export const REGIONS: Record<Town, Region> = {
+  belper: 'derwent',
+  derby: 'derwent',
+  leek: 'potteries',
+  stoke: 'potteries',
+  stone: 'potteries',
+  uttoxeter: 'potteries',
+  stafford: 'coalfield',
+  burton: 'coalfield',
+  cannock: 'coalfield',
+  tamworth: 'coalfield',
+  walsall: 'coalfield',
+  coalbrookdale: 'ironcountry',
+  dudley: 'ironcountry',
+  kidderminster: 'ironcountry',
+  wolverhampton: 'ironcountry',
+  worcester: 'ironcountry',
+  birmingham: 'city',
+  coventry: 'city',
+  nuneaton: 'city',
+  redditch: 'city',
+};
+
+export const REGION_COLORS: Record<Region, string> = {
+  derwent: '#1f6b66',
+  potteries: '#2a568f',
+  coalfield: '#8a2f2a',
+  ironcountry: '#86601a',
+  city: '#5f3f86',
 };
 
 export function cardName(card: CardId): string {

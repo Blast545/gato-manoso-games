@@ -1,18 +1,31 @@
 @font-face {
-  font-family: 'Abril Fatface';
+  font-family: 'Cinzel';
+  font-weight: 800;
   font-display: swap;
-  src: url('./fonts/abril-fatface-latin-400-normal.woff2') format('woff2');
+  src: url('./fonts/cinzel-latin-800-normal.woff2') format('woff2');
 }
 
+.brass-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.5s ease-out;
+}
+.poster:hover .brass-cover {
+  scale: 1.03;
+}
 .brass-title {
-  font-family: 'Abril Fatface', 'Bodoni 72', Georgia, serif;
-  font-weight: 400;
-  color: #ffd891;
-  text-shadow: 0 2px 14px #0a1416;
+  display: block;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  color: #ffdf9f;
+  text-shadow: 0 2px 0 #3a1f0c, 0 3px 18px #0c0d14;
 }
 .brass-title span {
   display: block;
-  font-size: 0.56em;
-  letter-spacing: 0.02em;
-  color: #f4ead6;
+  font-size: 0.46em;
+  letter-spacing: 0.12em;
+  color: #f8eedb;
 }
