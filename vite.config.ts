@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -42,7 +43,21 @@ function cspMeta(): Plugin {
   };
 }
 
+// The main page, plus one page per game: every top-level folder with an
+// index.html is a page at the address of the same name.
+const root = fileURLToPath(new URL('.', import.meta.url));
+const pages = [
+  'index.html',
+  ...readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !['dist', 'node_modules', 'public'].includes(d.name))
+    .map((d) => `${d.name}/index.html`)
+    .filter((page) => existsSync(root + page)),
+];
+
 export default defineConfig({
+  // An unknown address is an error, not the main page.
+  appType: 'mpa',
+  build: { rollupOptions: { input: pages } },
   plugins: [react(), cspMeta()],
   // Injected at build time so the running app can show which version+build it
   // is — the fastest way to tell whether a deploy has actually reached a device.
@@ -53,7 +68,7 @@ export default defineConfig({
   // `npm run dev:server` runs the game server that online games need.
   server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
   test: {
-    include: ['src/test/**/*.test.ts'],
+    include: ['src/**/test/**/*.test.ts'],
     testTimeout: 240_000,
     hookTimeout: 60_000,
   },

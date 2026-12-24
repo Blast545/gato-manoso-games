@@ -1,16 +1,24 @@
-# Small World Underground — digital edition
+# Game Table
 
-A complete implementation of Days of Wonder's **Small World Underground**
-(base game, 2–5 players): alone against 1–4 heuristic bots, offline, as an
-installable PWA, or online with friends who each play on their own device. On a computer the map,
-players, region details and log share one screen; on a phone the map stands
-upright and the rest folds into tabs.
+Board games in the browser: alone against bots, offline, or online with friends
+who each play on their own device. The main page lists the games; each has its own
+page and can be installed on a phone.
 
-![The map during a conquest, on a computer](docs/screenshots/desktop.jpg)
+| Game | Address | Documents |
+| --- | --- | --- |
+| Small World Underground, 2 to 5 players | `/smallworld/` | [docs/smallworld](docs/smallworld/) |
+| Brass: Birmingham, 2 to 4 players | still being built | |
+
+[docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
+add one.
+
+![The main page](docs/screenshots/main-page.jpg)
+
+![Small World Underground during a conquest, on a computer](docs/smallworld/screenshots/desktop.jpg)
 
 Built with Vite + React + TypeScript (strict). No state-management library,
 no component library, no CSS framework — plain CSS keeps the bundle small and
-every style auditable. The rules engine (`src/engine/`) is pure TypeScript
+every style auditable. Each game's rules engine is pure TypeScript
 with zero UI dependencies and runs headless in Node.
 
 ## Run it
@@ -63,27 +71,28 @@ and a Playwright end-to-end game on an emulated iPhone viewport (full game vs
 4 bots to a declared winner, offline relaunch, resume-from-save).
 
 Self-play failures dump seed + action log into `selfplay-failures/`; fixed
-ones are promoted to `src/test/regressions/` and replayed forever.
+ones are promoted to `src/games/smallworld/test/regressions/` and replayed forever.
 
 ## Docs
 
-- `docs/rulebook.txt` — transcription of the rulebook the game was built from
-- `docs/RULES.md` — implementation-ready rules spec (also rendered in-app)
-- `docs/ASSUMPTIONS.md` — every rules judgment call, for auditing
-- `docs/TEST_PLAN.md` — what the tests assert
+- `docs/GAMES.md` — how the games share one site, and how to add one
+- `docs/ONLINE.md` — how online play works and how to host it
+- `docs/smallworld/rulebook.txt` — transcription of the rulebook the game was built from
+- `docs/smallworld/RULES.md` — implementation-ready rules spec (also rendered in-app)
+- `docs/smallworld/ASSUMPTIONS.md` — every rules judgment call, for auditing
+- `docs/smallworld/TEST_PLAN.md` — what the tests assert
 
 ## Architecture
 
 ```
-src/engine/   pure rules: types, maps, setup, actions, scoring, rng, visibility
-src/bots/     evaluation + one-ply heuristic chooser (consumes masked state)
-src/online/   online games: messages, and the room that referees a game
-src/server/   Cloudflare Worker that connects rooms to the network and storage
-src/ui/       React components only — no rules logic, dispatches engine actions
-src/test/     rule-cluster unit tests, self-play harness, Playwright e2e
+src/games/smallworld/   engine/ (pure rules), bots/, ui/, test/
+src/games/brass/        Brass: Birmingham, for now only its cover
+src/shared/             the lobby, online rooms, solo saves, base styles
+src/home/               the main page
+src/server/             Cloudflare Worker: serves the site and hosts the rooms
 ```
 
-`applyAction` is the only way state changes; `getLegalActions` is the single
+In Small World, `applyAction` is the only way state changes; `getLegalActions` is the single
 source of legality; the whole game is a pure function of
 `(config, seed, action sequence)`; hidden information (the face-down
 Place/Relic deck, opponents' coin totals, stack orders) is masked by
@@ -92,10 +101,10 @@ Place/Relic deck, opponents' coin totals, stack orders) is masked by
 ## Art credits
 
 - Race portraits, monsters, figures, terrain and the start screen are original
-  drawings in `src/ui/art/`. `node scripts/make-icons.mjs` renders the app icons
+  drawings in `src/games/smallworld/ui/art/`. `node scripts/make-icons.mjs` renders the app icons
   from them.
 - Power, relic and interface icons are from [game-icons.net](https://game-icons.net)
   by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   The start screen carries the same credit; keep it there.
-- Fonts: Skranji and Alegreya Sans, both under the SIL Open Font License
-  (license texts in `src/ui/fonts/`).
+- Fonts: Skranji, Alegreya Sans and Abril Fatface, all under the SIL Open Font License
+  (license texts next to the font files).

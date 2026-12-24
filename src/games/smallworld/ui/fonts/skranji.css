@@ -1,0 +1,6 @@
+@font-face {
+  font-family: 'Skranji';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./skranji-latin-700-normal.woff2') format('woff2');
+}

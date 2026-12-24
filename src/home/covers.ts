@@ -1,0 +1,13 @@
+// The picture and lettering each game shows on the main page.
+
+import type { ComponentType } from 'react';
+import * as brass from '../games/brass/Cover';
+import * as smallworld from '../games/smallworld/cover/Cover';
+import type { GameId, UPCOMING } from '../shared/catalog';
+
+interface GameCover {
+  Cover: ComponentType;
+  CoverTitle: ComponentType;
+}
+
+export const COVERS: Record<GameId | keyof typeof UPCOMING, GameCover> = { smallworld, brass };

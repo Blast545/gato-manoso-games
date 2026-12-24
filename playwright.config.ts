@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './src/test/e2e',
+  testDir: './src',
+  testMatch: '**/test/e2e/*.spec.ts',
   timeout: 300_000,
   fullyParallel: false,
   retries: 0,

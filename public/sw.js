@@ -8,14 +8,31 @@
 // A cache-first shell (the previous version) froze the installed PWA on its
 // first-cached build forever — the static cache name meant `activate` never
 // evicted it. Bump CACHE whenever this logic changes to purge old entries.
-const CACHE = 'swu-shell-v4';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-180.png'];
+const CACHE = 'games-shell-v5';
+// The main page and each game's page; every one works offline.
+const PAGES = ['/', '/smallworld/'];
+
+/** Keep a page together with the scripts and styles its HTML names. */
+async function keepPage(cache, page) {
+  const res = await fetch(page, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${page}: ${res.status}`);
+  const html = await res.clone().text();
+  const files = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll([...new Set(files)]);
+  await cache.put(page, res);
+}
+
+/** The page an address belongs to: `/smallworld/?room=X` is `/smallworld/`. */
+function pageOf(url) {
+  const path = url.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+  return PAGES.includes(path) ? path : null;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => Promise.all(PAGES.map((page) => keepPage(cache, page))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -38,16 +55,17 @@ self.addEventListener('fetch', (event) => {
   // Network-first for navigations: always try the network so new builds load,
   // and keep the cached shell fresh for offline use.
   if (req.mode === 'navigate') {
+    const page = pageOf(url);
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
+          if (res.ok && page) {
             const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put('/', copy));
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(page, copy)));
           }
           return res;
         })
-        .catch(async () => (await caches.match('/', { ignoreSearch: true })) ?? Response.error()),
+        .catch(async () => (page && (await caches.match(page))) || Response.error()),
     );
     return;
   }
