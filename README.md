@@ -8,6 +8,8 @@ page and can be installed on a phone.
 | --- | --- | --- |
 | Small World Underground, 2 to 5 players | `/smallworld/` | [docs/smallworld](docs/smallworld/) |
 | Brass: Birmingham, 2 to 4 players | `/brass/` | [docs/brass](docs/brass/) |
+| Sierra Mansa, 1 to 4 players | `/sierra/` | [docs/sierra](docs/sierra/) |
+| Moonwrack, 2 to 4 players | `/moonwrack/` | [docs/moonwrack](docs/moonwrack/) |
 | The Ticking Post, 2 to 5 players, cooperative | `/tickingpost/` | [docs/tickingpost](docs/tickingpost/) |
 
 [docs/GAMES.md](docs/GAMES.md) explains how the games share one site and how to
@@ -15,7 +17,11 @@ add one.
 
 ![The main page](docs/screenshots/main-page.jpg)
 
+![Moonwrack, on a computer](docs/moonwrack/screenshots/desktop.jpg)
+
 ![Brass: Birmingham in the Rail Era, on a computer](docs/brass/screenshots/desktop.jpg)
+
+![Sierra Mansa, on a computer](docs/sierra/screenshots/desktop.jpg)
 
 ![Small World Underground during a conquest, on a computer](docs/smallworld/screenshots/desktop.jpg)
 
@@ -90,6 +96,7 @@ ones are promoted to `src/games/smallworld/test/regressions/` and replayed forev
 ```
 src/games/smallworld/   engine/ (pure rules), bots/, ui/, test/
 src/games/brass/        the same, for Brass: Birmingham
+src/games/sierra/       the same, for Sierra Mansa, an original wildlife puzzle
 src/shared/             the lobby, online rooms, solo saves, base styles
 src/home/               the main page
 src/server/             Cloudflare Worker: serves the site and hosts the rooms
@@ -105,9 +112,10 @@ Place/Relic deck, opponents' coin totals, stack orders) is masked by
 
 - Race portraits, monsters, figures, terrain and the start screen are original
   drawings in `src/games/smallworld/ui/art/`. `node scripts/make-icons.mjs` renders the app icons
-  from them. Brass is drawn in `src/games/brass/ui/` and `scripts/make-brass-app-icons.mjs`.
+  from them. Brass is drawn in `src/games/brass/ui/` and `scripts/make-brass-app-icons.mjs`,
+  Sierra Mansa in `src/games/sierra/ui/art/` and `scripts/make-sierra-app-icons.mjs`.
 - Power, relic and interface icons are from [game-icons.net](https://game-icons.net)
   by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   The start screens carry the same credit; keep it there.
-- Fonts: Skranji, Alegreya Sans and Abril Fatface, all under the SIL Open Font License
+- Fonts: Skranji, Alegreya Sans, Abril Fatface and Caprasimo, all under the SIL Open Font License
   (license texts next to the font files).

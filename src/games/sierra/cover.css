@@ -1,0 +1,14 @@
+@font-face {
+  font-family: 'Caprasimo';
+  font-display: swap;
+  src: url('./fonts/caprasimo-latin-400-normal.woff2') format('woff2');
+}
+
+.sierra-title {
+  font-family: 'Caprasimo', 'Cooper Black', Georgia, serif;
+  font-weight: 400;
+  color: #17483a;
+}
+.sierra-title span {
+  display: block;
+}

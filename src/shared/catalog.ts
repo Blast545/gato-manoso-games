@@ -26,6 +26,20 @@ export const GAMES = {
     saveKey: 'brass-save-v1',
     speedKey: 'brass-speed',
   },
+  sierra: {
+    title: 'Sierra Mansa',
+    blurb: 'Grow a quiet valley hex by hex, and give its animals a home they like.',
+    players: '1 to 4 players',
+    saveKey: 'sierra-save-v1',
+    speedKey: 'sierra-speed',
+  },
+  moonwrack: {
+    title: 'Moonwrack',
+    blurb: 'Race through a drowned city by lantern light, with a satchel of nine magical curios.',
+    players: '2 to 4 players',
+    saveKey: 'moonwrack-save-v1',
+    speedKey: 'moonwrack-speed',
+  },
   tickingpost: {
     title: 'The Ticking Post',
     blurb: 'Work the night shift together, and quiet each ticking parcel before midnight.',
