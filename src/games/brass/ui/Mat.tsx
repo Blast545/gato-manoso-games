@@ -52,7 +52,7 @@ export function Mat({ player, seat, era }: { player: Player; seat: number; era: 
             <div>
               <strong>
                 {INDUSTRY_NAMES[industry]}
-                                {spec?.only === 'canal' && era === 'rail' && <span className="late">too old, develop</span>}
+                {spec?.only === 'canal' && era === 'rail' && <span className="late">too old, develop</span>}
                 {spec?.only === 'rail' && era === 'canal' && <span className="late">Rail Era only</span>}
               </strong>
               {spec ? (

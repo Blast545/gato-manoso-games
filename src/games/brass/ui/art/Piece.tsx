@@ -57,7 +57,7 @@ export function TileFace({
   return (
     <span className="tile-face" style={{ backgroundColor: color }}>
       <Piece id={industry} />
-      {level !== undefined && <b>{ROMAN[level]}</b>}
+      {level !== undefined && <b title={`Level ${level}`}>{ROMAN[level]}</b>}
     </span>
   );
 }

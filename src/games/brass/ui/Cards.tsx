@@ -31,7 +31,7 @@ function CardFace({ card }: { card: CardId }): JSX.Element {
             <Piece key={i} id={i} />
           ))}
         </span>
-        <b>{card === 'makersCard' ? 'Cotton, maker' : cardName(card)}</b>
+        <b>{card === 'makersCard' ? 'Cotton or maker' : cardName(card)}</b>
       </>
     );
   }
