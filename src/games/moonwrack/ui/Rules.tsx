@@ -1,7 +1,7 @@
 // How to play. docs/moonwrack/RULES.md is the full text with the rulings.
 
 import type { JSX } from 'react';
-import { ESSENCES, GOAL, KEEP, LAST_ROUND, PACK_SIZE } from '../engine/data';
+import { ESSENCES, FIRST_AWAY, GOAL, LAST_ROUND, OPENING_HAND, PACKET_SIZE, PACK_SIZE } from '../engine/data';
 import { EssenceIcon } from './art/Essence';
 
 export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
@@ -22,8 +22,11 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
 
         <h2>Before you set out</h2>
         <p>
-          Choose one of two wreckers, and {KEEP} of your {PACK_SIZE} curios to start with. The rest go into your
-          satchel in a random order. Then everyone takes a lantern, and the player who will act last chooses first.
+          Draft {PACK_SIZE} curios: keep one of {PACKET_SIZE}, pass the rest to the next player, and go on until the
+          packets are gone. Do the same once more, passing the other way. Then choose one of your two wreckers,
+          shuffle your curios into your satchel and draw {OPENING_HAND}. You will see only these eight all game, again
+          and again. Everyone starts with one of each essence, and takes a lantern; the player who will act last
+          chooses first.
         </p>
 
         <h2>Essences</h2>
@@ -61,11 +64,12 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
             one. A use marked “Any time” does not tire it.
           </dd>
           <dt>Scrap a curio from your hand</dt>
-          <dd>Take the two essences it is made of, or one pearl.</dd>
+          <dd>Take any two essences other than pearls, or one pearl.</dd>
           <dt>Retire</dt>
           <dd>
             You are done for this hour. Swap your lantern for another one from the jetty and draw a curio. The lantern
-            works until you retire again.
+            works until you retire again. The first to retire has {FIRST_AWAY} extra point until the next hour, and
+            begins it.
           </dd>
         </dl>
 
@@ -75,9 +79,12 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
           <dd>Each lamp is worth a point, and stays on the card for good.</dd>
           <dt>Storm</dt>
           <dd>
-            Every rival who is still out loses that many essences, always from the kind they have most of. Pearls are
-            safe, and so is everyone who has retired or has shelter.
+            It hits every rival who is still out. For each point of its strength you lose one moss, which holds
+            things fast, or else two other essences of the kinds you have most of. Pearls are safe. To lose nothing,
+            tire a card with <b>shelter</b>, or throw a curio from your hand overboard.
           </dd>
+          <dt>Put essences on a card</dt>
+          <dd>They wait there, safe from storms, and are yours at the start of the next hour.</dd>
           <dt>Wake</dt>
           <dd>Make a tired card of yours ready again. Cards that can wake others cannot be woken.</dd>
           <dt>Draw</dt>

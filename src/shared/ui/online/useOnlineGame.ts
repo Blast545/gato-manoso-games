@@ -8,6 +8,7 @@ import { CLOSE_NO_ROOM, CLOSE_OLD_PAGE, PING_EVERY, PROTOCOL } from '../../onlin
 import type { ClientMessage, RoomView, ServerMessage } from '../../online/protocol';
 import type { GameRules, GameTypes, Trail } from '../../rules';
 import type { TableStore } from '../../store';
+import { signInIfAsked } from '../signIn';
 import { forgetRoom, recallToken, rememberToken } from './memory';
 
 /** How long a connection may stay silent after being asked for a sign of life. */
@@ -78,7 +79,9 @@ export function useOnlineGame<G extends GameTypes>(
       const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
       const socket = new WebSocket(`${scheme}://${window.location.host}/api/rooms/${code}`);
       socketRef.current = socket;
+      let opened = false;
       socket.onopen = () => {
+        opened = true;
         const hello: ClientMessage = {
           type: 'hello',
           protocol: PROTOCOL,
@@ -94,7 +97,11 @@ export function useOnlineGame<G extends GameTypes>(
         receive(JSON.parse(event.data) as ServerMessage<G>);
       };
       socket.onclose = (event) => {
-        if (event.code !== CLOSE_NO_ROOM && event.code !== CLOSE_OLD_PAGE) return retryLater();
+        if (event.code !== CLOSE_NO_ROOM && event.code !== CLOSE_OLD_PAGE) {
+          // A socket cannot say why it was refused; a plain request can.
+          if (!opened) fetch(`/api/rooms/${code}`).then(signInIfAsked, () => undefined);
+          return retryLater();
+        }
         finished = true;
         drop();
         setLink(event.code === CLOSE_OLD_PAGE ? 'outdated' : 'gone');

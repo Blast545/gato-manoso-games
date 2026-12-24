@@ -1,5 +1,5 @@
 import {
-  CURIOS, ESSENCES, FIGUREHEADS, FIGUREHEADS_SHOWN, LANDMARKS, LANTERNS, PACK_SIZE, SHORE,
+  CURIOS, ESSENCES, FIGUREHEADS, FIGUREHEADS_SHOWN, LANDMARKS, LANTERNS, PACKET_SIZE, SHORE,
   SPARE_LANTERNS, START, WRECKERS,
 } from './data';
 import type { Card } from './data';
@@ -34,7 +34,8 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     (): Player => ({
       wrecker: null,
       offers: wreckers.splice(0, 2),
-      hand: curios.splice(0, PACK_SIZE),
+      packet: curios.splice(0, PACKET_SIZE),
+      hand: [],
       satchel: [],
       scrap: [],
       table: [],
@@ -46,7 +47,7 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
   return {
     config,
     rng: after,
-    phase: 'pack',
+    phase: 'draft',
     round: 0,
     lead,
     nextLead: null,
@@ -60,6 +61,8 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     unusedWreckers: wreckers,
     tired: [],
     lamps: {},
+    stowed: {},
+    storm: null,
     log: [{ player: null, text: 'The sea draws back' }],
   };
 }

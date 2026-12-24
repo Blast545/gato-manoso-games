@@ -1,21 +1,24 @@
 // The rules. applyAction is the only way a position changes, and
 // getLegalActions is the only judge of what is allowed.
 
-import { COMMON, ESSENCES, GOAL, KEEP, LAST_ROUND, cardOf } from './data';
+import { COMMON, ESSENCES, GOAL, LAST_ROUND, OPENING_HAND, PACKET_SIZE, PACK_SIZE, cardOf } from './data';
 import type { Bundle, Card, Common, Power } from './data';
 import {
-  amount, costFor, fits, harvestOf, inPlay, isUncovered, passivesOf, payment, pointsOf, sizeOf,
-  stormLoss, stormTargets, wakeable,
+  amount, costFor, fits, harvestOf, inPlay, isUncovered, passivesOf, payment, pointsOf, sheltersOf,
+  sizeOf, stormLoss, stormTargets, wakeable,
 } from './queries';
 import { shuffled } from './rng';
 import type { Action, GameState, Player } from './types';
 import { inWords } from './words';
 
 export function cloneState(s: GameState): GameState {
+  // Online games from before there was a draft lack its fields.
+  const { stowed = {}, storm = null }: Partial<GameState> = s;
   return {
     ...s,
-    players: s.players.map((p) => ({
+    players: s.players.map(({ packet = [], ...p }: Omit<Player, 'packet'> & { packet?: string[] }) => ({
       ...p,
+      packet: [...packet],
       offers: [...p.offers],
       hand: [...p.hand],
       satchel: [...p.satchel],
@@ -31,6 +34,8 @@ export function cloneState(s: GameState): GameState {
     unusedWreckers: [...s.unusedWreckers],
     tired: [...s.tired],
     lamps: { ...s.lamps },
+    stowed: { ...stowed },
+    storm: storm && { ...storm, waiting: [...storm.waiting] },
     log: [...s.log],
   };
 }
@@ -43,9 +48,9 @@ function playerAt(s: GameState, i: number): Player {
 
 // ---------- what is allowed ----------
 
-/** Whether using this could change anything: no drawing from nothing, no storm over empty sand. */
+/** Whether using this could change anything: no drawing from nothing, no storm with nobody out. */
 function doesSomething(s: GameState, p: Player, power: Power): boolean {
-  if (power.gain || power.gainOne || power.lamps || power.wake) return true;
+  if (power.gain || power.gainOne || power.lamps || power.stow || power.wake) return true;
   if (power.draw) return p.satchel.length + p.scrap.length > 0;
   return stormTargets(s, s.chooser).length > 0;
 }
@@ -73,20 +78,25 @@ function waysToUse(s: GameState, p: Player, id: string, power: Power, index: num
   );
 }
 
-/** Every way to pick `count` of these, in their order. */
-function choose(cards: readonly string[], count: number): string[][] {
-  if (count === 0) return [[]];
-  return cards.flatMap((card, i) => choose(cards.slice(i + 1), count - 1).map((rest) => [card, ...rest]));
-}
+/** Any two common essences, or a pearl. */
+const SCRAPS: readonly Extract<Action, { type: 'scrap' }>['into'][] = [
+  ...COMMON.flatMap((a, i) => COMMON.slice(i).map((b): [Common, Common] => [a, b])),
+  'pearl',
+];
 
 export function getLegalActions(s: GameState): Action[] {
   if (s.phase === 'over') return [];
   const p = playerAt(s, s.chooser);
-  if (s.phase === 'pack') {
-    const hands = choose(p.hand, KEEP);
-    return p.offers.flatMap((wrecker) => hands.map((keep): Action => ({ type: 'pack', wrecker, keep })));
-  }
+  if (s.phase === 'draft') return p.packet.map((card) => ({ type: 'pick', card }));
+  if (s.phase === 'pack') return p.offers.map((wrecker) => ({ type: 'pack', wrecker }));
   if (s.phase === 'lantern') return s.jetty.map((lantern) => ({ type: 'lantern', lantern }));
+  if (s.storm) {
+    return [
+      { type: 'brace' },
+      ...sheltersOf(s, p).map((card): Action => ({ type: 'shelter', card })),
+      ...p.hand.map((card): Action => ({ type: 'overboard', card })),
+    ];
+  }
 
   const affordable = (id: string): boolean => payment(p.purse, costFor(p, cardOf(id))) !== null;
   return [
@@ -97,10 +107,7 @@ export function getLegalActions(s: GameState): Action[] {
     ...inPlay(p).flatMap((id) =>
       (cardOf(id).powers ?? []).flatMap((power, i) => waysToUse(s, p, id, power, i)),
     ),
-    ...p.hand.flatMap((card): Action[] => [
-      { type: 'scrap', card, into: 'parts' },
-      { type: 'scrap', card, into: 'pearl' },
-    ]),
+    ...p.hand.flatMap((card) => SCRAPS.map((into): Action => ({ type: 'scrap', card, into }))),
     ...s.jetty.map((lantern): Action => ({ type: 'retire', lantern })),
   ];
 }
@@ -164,10 +171,11 @@ function startRound(s: GameState): void {
   s.log.push({ player: null, text: s.round === LAST_ROUND ? 'The last hour' : `Hour ${s.round}` });
   s.players.forEach((p, i) => {
     p.retired = false;
-    const harvest = harvestOf(p);
+    const harvest = inPlay(p).reduce((sum, id) => plus(sum, s.stowed[id] ?? {}), harvestOf(p));
     gain(p, harvest);
     if (sizeOf(harvest) > 0) s.log.push({ player: i, text: `gathered ${inWords(harvest)}` });
   });
+  s.stowed = {};
 }
 
 function endRound(s: GameState): void {
@@ -188,6 +196,50 @@ function passTurn(s: GameState): void {
     }
   }
   endRound(s);
+}
+
+/** After everyone kept a curio: packets go round, and once they run out new ones are dealt, or the draft ends. */
+function passPackets(s: GameState): void {
+  const { players } = s;
+  const n = players.length;
+  const packets = players.map((p) => p.packet);
+  // To the left with the first packets, to the right with the second.
+  const step = playerAt(s, 0).hand.length < PACKET_SIZE ? n - 1 : 1;
+  players.forEach((p, i) => (p.packet = packets[(i + step) % n] ?? []));
+  // The last curio of a packet is no choice.
+  if (packets.every((packet) => packet.length > 1)) return;
+  for (const p of players) {
+    p.hand.push(...p.packet);
+    p.packet = p.hand.length < PACK_SIZE ? s.unused.splice(0, PACKET_SIZE) : [];
+  }
+  if (playerAt(s, 0).packet.length === 0) s.phase = 'pack';
+}
+
+/** Take the storm to the next player who has a choice, then go on with the turns. */
+function blow(s: GameState): void {
+  const { storm } = s;
+  if (!storm) return passTurn(s);
+  for (;;) {
+    const [victim] = storm.waiting;
+    if (victim === undefined) break;
+    const p = playerAt(s, victim);
+    const loses = sizeOf(stormLoss(p.purse, storm.strength)) > 0;
+    if (loses && p.hand.length + sheltersOf(s, p).length > 0) {
+      s.chooser = victim;
+      return;
+    }
+    if (loses) s.log.push({ player: victim, text: suffer(p, storm.strength) });
+    storm.waiting.shift();
+  }
+  s.storm = null;
+  s.chooser = storm.from;
+  passTurn(s);
+}
+
+function suffer(p: Player, strength: number): string {
+  const lost = stormLoss(p.purse, strength);
+  lose(p, lost);
+  return `lost ${inWords(lost)} to the storm`;
 }
 
 /** Put a card on the table, with what others give for that. */
@@ -216,17 +268,27 @@ export function applyAction(before: GameState, action: Action): GameState {
     if (!phases.includes(s.phase)) throw new Error(`${action.type} is not possible now`);
   };
 
+  const answers = ['brace', 'shelter', 'overboard'].includes(action.type);
+  if (answers !== (s.storm !== null)) throw new Error(`${action.type} is not possible now`);
+
   switch (action.type) {
+    case 'pick': {
+      expect('draft');
+      take(p.packet, action.card, 'curio');
+      p.hand.push(action.card);
+      s.chooser = (seat + 1) % n;
+      if (s.chooser === s.lead) passPackets(s);
+      return s;
+    }
     case 'pack': {
       expect('pack');
-      if (action.keep.length !== KEEP) throw new Error(`keep ${KEEP} curios`);
       take(p.offers, action.wrecker, 'wrecker');
       s.unusedWreckers.push(...p.offers);
       p.offers = [];
       p.wrecker = action.wrecker;
-      for (const card of action.keep) take(p.hand, card, 'curio');
       [p.satchel, s.rng] = shuffled(p.hand, s.rng);
-      p.hand = [...action.keep];
+      p.hand = [];
+      draw(s, p, OPENING_HAND);
       say('packed a satchel');
       const next = (seat + 1) % n;
       if (next === s.lead) {
@@ -278,7 +340,7 @@ export function applyAction(before: GameState, action: Action): GameState {
       const card = cardOf(action.card);
       take(p.hand, card.id, 'curio');
       p.scrap.push(card.id);
-      let got: Bundle = action.into === 'pearl' ? { pearl: 1 } : (card.scrap ?? {});
+      let got: Bundle = action.into === 'pearl' ? { pearl: 1 } : action.into.reduce<Bundle>((sum, e) => plus(sum, { [e]: 1 }), {});
       for (const passive of passivesOf(p)) if (passive.type === 'onScrap') got = plus(got, passive.gain);
       gain(p, got);
       say(`scrapped ${card.name} for ${inWords(got)}`);
@@ -289,6 +351,22 @@ export function applyAction(before: GameState, action: Action): GameState {
       say(resolveUse(s, seat, p, action));
       break;
     }
+    case 'brace':
+      say(suffer(p, s.storm?.strength ?? 0));
+      s.storm?.waiting.shift();
+      break;
+    case 'shelter':
+      if (!sheltersOf(s, p).includes(action.card)) throw new Error('no shelter there');
+      s.tired.push(action.card);
+      say(`sat out the storm with ${cardOf(action.card).name}`);
+      s.storm?.waiting.shift();
+      break;
+    case 'overboard':
+      take(p.hand, action.card, 'curio');
+      p.scrap.push(action.card);
+      say(`threw ${cardOf(action.card).name} overboard to escape the storm`);
+      s.storm?.waiting.shift();
+      break;
     case 'retire': {
       expect('play');
       const old = p.lantern;
@@ -302,7 +380,7 @@ export function applyAction(before: GameState, action: Action): GameState {
       break;
     }
   }
-  passTurn(s);
+  blow(s);
   return s;
 }
 
@@ -341,6 +419,10 @@ function resolveUse(
     s.lamps[id] = (s.lamps[id] ?? 0) + power.lamps;
     did.push(power.lamps === 1 ? 'lit a lamp' : `lit ${power.lamps} lamps`);
   }
+  if (power.stow) {
+    s.stowed[id] = plus(s.stowed[id] ?? {}, power.stow);
+    did.push(`put ${inWords(power.stow)} on it for the next hour`);
+  }
   if (power.draw) {
     const drawn = draw(s, p, power.draw);
     did.push(drawn === 1 ? 'drew a curio' : `drew ${drawn} curios`);
@@ -352,14 +434,10 @@ function resolveUse(
     did.push(`woke ${cardOf(wake).name}`);
   }
   if (power.storm) {
-    const hit = stormTargets(s, seat).flatMap((i) => {
-      const rival = playerAt(s, i);
-      const lost = stormLoss(rival.purse, power.storm ?? 0);
-      if (sizeOf(lost) === 0) return [];
-      lose(rival, lost);
-      return [`${s.config.players[i]?.name ?? 'A rival'} lost ${inWords(lost)}`];
-    });
-    did.push(hit.length > 0 ? `raised a storm (${hit.join('; ')})` : 'raised a storm that hit nobody');
+    const n = s.players.length;
+    const waiting = stormTargets(s, seat).sort((a, b) => ((a - seat + n) % n) - ((b - seat + n) % n));
+    s.storm = { from: seat, strength: power.storm, waiting };
+    did.push(`raised a storm of ${power.storm}`);
   }
   return `used ${card.name}: ${did.join(', ')}`;
 }

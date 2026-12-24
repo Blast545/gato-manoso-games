@@ -6,11 +6,21 @@
   "name": "gato-manoso-games",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
+  // The Worker sees every request first, because it asks for the site's password.
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  // Ten tries at the password per minute and address.
+  "ratelimits": [
+    { "name": "SIGN_INS", "namespace_id": "4173", "simple": { "limit": 10, "period": 60 } }
+  ],
   // Cloudflare builds a preview of every pull request, with rooms of its own.
+  // Their addresses are public, so they stay closed until they have a password.
   "previews": {
+    "vars": { "PASSWORD_REQUIRED": "yes" },
+    "ratelimits": [
+      { "name": "SIGN_INS", "namespace_id": "4174", "simple": { "limit": 10, "period": 60 } }
+    ],
     "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] }
   }
 }

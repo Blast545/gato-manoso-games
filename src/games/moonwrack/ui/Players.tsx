@@ -3,7 +3,7 @@
 import type { JSX } from 'react';
 import type { SeatView } from '../../../shared/online/protocol';
 import { ESSENCES, GOAL } from '../engine/data';
-import { pointsOf, sizeOf } from '../engine/queries';
+import { isPacking, pointsOf, sizeOf } from '../engine/queries';
 import type { GameState, Purse } from '../engine/types';
 import { EssenceIcon } from './art/Essence';
 import { colorOf } from './art/palette';
@@ -40,7 +40,7 @@ export function PlayersBar({
   onOpen: (player: number) => void;
 }): JSX.Element {
   const wide = useWide();
-  const hidden = state.phase === 'pack';
+  const hidden = isPacking(state);
   return (
     <div className="players">
       {state.players.map((p, i) => {
@@ -49,7 +49,7 @@ export function PlayersBar({
         const seat = seats?.[i];
         const away = seat && !seat.online ? (seat.standIn ? 'bot plays' : 'away') : null;
         const acting = state.chooser === i && state.phase !== 'over';
-        const status = away ?? (p.retired ? 'retired' : null);
+        const status = away ?? (state.nextLead === i ? 'first away, +1' : p.retired ? 'retired' : null);
         return (
           <button
             key={i}

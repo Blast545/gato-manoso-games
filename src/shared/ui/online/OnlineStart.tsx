@@ -4,11 +4,13 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import type { GameId } from '../../catalog';
 import { CODE_LENGTH, NAME_LENGTH, readCode } from '../../online/protocol';
+import { signInIfAsked } from '../signIn';
 import { lastRoom, recallName, rememberName } from './memory';
 
 async function openRoom(game: GameId): Promise<string | null> {
   try {
     const response = await fetch(`/api/rooms?game=${game}`, { method: 'POST' });
+    signInIfAsked(response);
     const body = response.ok ? ((await response.json()) as { code?: string }) : {};
     return readCode(body.code ?? null);
   } catch {

@@ -31,7 +31,9 @@ export interface Power {
   /** Gain this many of one common essence of your choice. */
   gainOne?: number;
   draw?: number;
-  /** Every rival still out loses this many essences. */
+  /** Put these on the card. They are gathered at the start of the next round. */
+  stow?: Bundle;
+  /** Every rival still out is hit, and may answer. See stormLoss. */
   storm?: number;
   /** Light lamps on this card, a point each. */
   lamps?: number;
@@ -41,6 +43,7 @@ export interface Power {
 
 export type Passive =
   | { type: 'less'; what: Counted; off: Bundle }
+  /** Tire this card to ignore a storm. */
   | { type: 'ward' }
   | { type: 'onPlay'; what: Counted; gain: Bundle }
   | { type: 'onScrap'; gain: Bundle };
@@ -52,8 +55,6 @@ export interface Card {
   /** Curios only. */
   kind?: Kind;
   cost: Bundle;
-  /** What a curio breaks down into, if not into a pearl. */
-  scrap?: Bundle;
   /** Landmarks: the round in which the tide uncovers it. */
   depth?: number;
   points?: number;
@@ -63,13 +64,20 @@ export interface Card {
   passives?: Passive[];
 }
 
-export const GOAL = 13;
+export const GOAL = 10;
 /** The sea returns after this round, whatever the score. */
-export const LAST_ROUND = 8;
-export const PACK_SIZE = 9;
-export const KEEP = 4;
-/** Essences at the start; pearls have to be earned. */
-export const START: Bundle = { ember: 2, brine: 2, moss: 2, gloam: 2 };
+export const LAST_ROUND = 10;
+/** Curios are drafted from packets of this size, twice. */
+export const PACKET_SIZE = 4;
+export const PACK_SIZE = 8;
+/** Curios drawn from the satchel to begin with. */
+export const OPENING_HAND = 3;
+/** Essences at the start. */
+export const START: Bundle = { ember: 1, brine: 1, moss: 1, gloam: 1, pearl: 1 };
+/** For being the first to retire, until the next round begins. */
+export const FIRST_AWAY = 1;
+/** What storms tear away first. */
+export const ANCHOR = 'moss';
 /** Landmarks per depth, by number of players. */
 export const SHORE: Record<number, readonly number[]> = { 2: [2, 2, 1], 3: [2, 2, 2], 4: [3, 2, 2] };
 export const FIGUREHEADS_SHOWN = 3;
@@ -83,207 +91,208 @@ const group = (name: Group, cards: Record<string, Body>): Card[] =>
 export const CURIOS = group('curio', {
   // ---------- creatures ----------
   cinderclaw: {
-    name: 'Cinderclaw Crab', kind: 'creature', cost: { brine: 1, moss: 1 }, scrap: { ember: 2 },
+    name: 'Cinderclaw Crab', kind: 'creature', cost: { brine: 1, moss: 1 },
     harvest: [{ gain: { ember: 1 } }],
     powers: [{ pay: { brine: 1 }, gain: { ember: 2 } }],
   },
   lanterneel: {
-    name: 'Lantern Eel', kind: 'creature', cost: { brine: 2 }, scrap: { brine: 2 },
+    name: 'Lantern Eel', kind: 'creature', cost: { brine: 2 },
     harvest: [{ gain: { ember: 1 } }],
     powers: [{ pay: { ember: 1 }, gain: { brine: 2, gloam: 2 } }],
   },
   mossback: {
-    name: 'Old Mossback', kind: 'creature', cost: { moss: 2, brine: 2 }, scrap: { moss: 2 }, points: 1,
+    name: 'Old Mossback', kind: 'creature', cost: { moss: 2, brine: 2 }, points: 1,
     harvest: [{ gain: { moss: 2 } }],
   },
   inkmother: {
-    name: 'The Ink Mother', kind: 'creature', cost: { brine: 2, gloam: 2 }, scrap: { gloam: 2 }, points: 1,
+    name: 'The Ink Mother', kind: 'creature', cost: { brine: 2, gloam: 2 }, points: 1,
     harvest: [{ gain: { gloam: 2 } }],
     powers: [{ storm: 2 }],
   },
   bellgull: {
-    name: 'Gull with a Bell', kind: 'creature', cost: { moss: 1, ember: 1 }, scrap: { brine: 1, moss: 1 },
+    name: 'Gull with a Bell', kind: 'creature', cost: { moss: 1, ember: 1 },
     powers: [{ gain: { brine: 1, moss: 1 } }],
   },
   tidecat: {
-    name: 'The Harbourmaster’s Cat', kind: 'creature', cost: { gloam: 1, ember: 1 }, scrap: { gloam: 2 }, points: 1,
+    name: 'The Harbourmaster’s Cat', kind: 'creature', cost: { gloam: 1, ember: 1 }, points: 1,
     powers: [{ gainOne: 1 }],
   },
   glassjelly: {
-    name: 'Glass Jellies', kind: 'creature', cost: { brine: 1, gloam: 1 }, scrap: { brine: 1, gloam: 1 },
+    name: 'Glass Jellies', kind: 'creature', cost: { brine: 1, gloam: 1 },
     harvest: [{ gain: { brine: 1 } }],
     powers: [{ pay: { brine: 1 }, gain: { gloam: 2 }, storm: 2 }],
   },
   hermit: {
-    name: 'Hermit in a Teapot', kind: 'creature', cost: { moss: 1, brine: 1 }, scrap: { moss: 2 },
+    name: 'Hermit in a Teapot', kind: 'creature', cost: { moss: 1, brine: 1 },
     harvest: [{ gain: { brine: 1, moss: 1 } }],
     passives: [{ type: 'ward' }],
   },
   mudwhale: {
-    name: 'Whale That Walks', kind: 'creature', cost: { brine: 3, moss: 2 }, scrap: { brine: 2 }, points: 2,
+    name: 'Whale That Walks', kind: 'creature', cost: { brine: 3, moss: 2 }, points: 2,
     harvest: [{ gain: { brine: 2, moss: 1 } }],
   },
   furnacenewt: {
-    name: 'Furnace Newt', kind: 'creature', cost: { ember: 1, brine: 1 }, scrap: { ember: 2 },
+    name: 'Furnace Newt', kind: 'creature', cost: { ember: 1, brine: 1 },
     powers: [{ gain: { ember: 3 } }],
   },
   reedheron: {
-    name: 'Patient Heron', kind: 'creature', cost: { moss: 1, gloam: 1 }, scrap: { moss: 1, gloam: 1 },
+    name: 'Patient Heron', kind: 'creature', cost: { moss: 1, gloam: 1 },
     harvest: [{ gain: { moss: 1 } }],
     powers: [{ draw: 1 }],
   },
   oysterking: {
-    name: 'The Oyster King', kind: 'creature', cost: { brine: 2, moss: 2 }, scrap: { brine: 1, moss: 1 },
+    name: 'The Oyster King', kind: 'creature', cost: { brine: 2, moss: 2 },
     points: 1,
     harvest: [{ gain: { pearl: 1 } }],
   },
   duskbat: {
-    name: 'Duskbat Swarm', kind: 'creature', cost: { gloam: 2 }, scrap: { gloam: 2 },
+    name: 'Duskbat Swarm', kind: 'creature', cost: { gloam: 2 },
     harvest: [{ gain: { gloam: 2 } }],
   },
   puffer: {
-    name: 'Bad-Tempered Puffer', kind: 'creature', cost: { ember: 1, brine: 1 }, scrap: { ember: 1, brine: 1 },
+    name: 'Bad-Tempered Puffer', kind: 'creature', cost: { ember: 1, brine: 1 },
     powers: [{ storm: 1, gain: { ember: 1, brine: 1 } }],
   },
   barnacles: {
-    name: 'Barnacle Choir', kind: 'creature', cost: { moss: 1, gloam: 1 }, scrap: { brine: 1, gloam: 1 },
+    name: 'Barnacle Choir', kind: 'creature', cost: { moss: 1, gloam: 1 },
     harvest: [{ gain: { brine: 1 } }],
     passives: [{ type: 'onPlay', what: 'creature', gain: { gloam: 2 } }],
   },
   jester: {
-    name: 'Fish That Tells Jokes', kind: 'creature', cost: { ember: 2, brine: 1 }, scrap: { ember: 1, moss: 1 },
+    name: 'Fish That Tells Jokes', kind: 'creature', cost: { ember: 2, brine: 1 },
     points: 1,
     powers: [{ gain: { ember: 1, gloam: 1 } }],
   },
 
   // ---------- devices ----------
   tidewheel: {
-    name: 'Tide Wheel', kind: 'device', cost: { ember: 1, moss: 1 }, scrap: { ember: 1, brine: 1 },
+    name: 'Tide Wheel', kind: 'device', cost: { ember: 1, moss: 1 },
     harvest: [{ gain: { brine: 1 } }],
     powers: [{ pay: { brine: 1 }, gain: { ember: 1, moss: 2 } }],
   },
   pearlpress: {
-    name: 'Pearl Press', kind: 'device', cost: { ember: 1, brine: 1 }, scrap: { brine: 2 },
+    name: 'Pearl Press', kind: 'device', cost: { ember: 1, brine: 1 },
     powers: [{ payOne: 1, gain: { pearl: 1 } }],
   },
   cuckoo: {
-    name: 'Drowned Cuckoo Clock', kind: 'device', cost: { ember: 1, gloam: 2 }, scrap: { ember: 1, gloam: 1 },
+    name: 'Drowned Cuckoo Clock', kind: 'device', cost: { ember: 1, gloam: 2 },
     points: 1,
     powers: [{ pay: { gloam: 1 }, wake: 'any' }],
   },
   bellows: {
-    name: 'Bellows of the Deep', kind: 'device', cost: { moss: 1, ember: 1 }, scrap: { ember: 2 },
+    name: 'Bellows of the Deep', kind: 'device', cost: { moss: 1, ember: 1 },
     powers: [{ pay: { ember: 1 }, gain: { ember: 3, moss: 1 } }],
   },
   bucketchain: {
-    name: 'Bucket Chain', kind: 'device', cost: { moss: 2 }, scrap: { moss: 1, brine: 1 },
-    powers: [{ tires: false, pay: { brine: 2 }, gain: { moss: 1, ember: 1 } }, { gain: { brine: 2 } }],
+    name: 'Bucket Chain', kind: 'device', cost: { moss: 2 },
+    powers: [{ tires: false, pay: { brine: 2 }, gain: { moss: 2, ember: 1 } }, { gain: { brine: 2 } }],
   },
   astrolabe: {
-    name: 'Drunken Astrolabe', kind: 'device', cost: { gloam: 1, brine: 1 }, scrap: { gloam: 2 },
+    name: 'Drunken Astrolabe', kind: 'device', cost: { gloam: 1, brine: 1 },
     harvest: [{ gain: { gloam: 1 } }],
     powers: [{ pay: { gloam: 1 }, gainOne: 2 }],
   },
   windingkey: {
-    name: 'Winding Key', kind: 'device', cost: { ember: 1 }, scrap: { ember: 2 },
+    name: 'Winding Key', kind: 'device', cost: { ember: 1 },
     powers: [{ wake: 'creature' }, { gain: { ember: 1, moss: 1 } }],
   },
   divingbell: {
-    name: 'Patched Diving Bell', kind: 'device', cost: { ember: 2, brine: 1 }, scrap: { brine: 2 }, points: 1,
-    powers: [{ draw: 1 }],
+    name: 'Patched Diving Bell', kind: 'device', cost: { ember: 2, brine: 1 }, points: 1,
+    powers: [{ pay: { ember: 1 }, stow: { brine: 2, pearl: 1 } }],
     passives: [{ type: 'less', what: 'landmark', off: { brine: 2 } }],
   },
   kettle: {
-    name: 'Kettle of Small Hours', kind: 'device', cost: { brine: 1, moss: 1 }, scrap: { ember: 1, moss: 1 },
+    name: 'Kettle of Small Hours', kind: 'device', cost: { brine: 1, moss: 1 },
     powers: [{ pay: { brine: 1 }, gain: { gloam: 3, moss: 1 } }],
   },
   loom: {
-    name: 'Kelp Loom', kind: 'device', cost: { moss: 2 }, scrap: { moss: 2 },
+    name: 'Kelp Loom', kind: 'device', cost: { moss: 2 },
     harvest: [{ gain: { moss: 1 } }],
     powers: [{ pay: { moss: 2 }, lamps: 1 }],
   },
   dredger: {
-    name: 'Clanking Dredger', kind: 'device', cost: { ember: 3, moss: 1 }, scrap: { ember: 2 }, points: 1,
+    name: 'Clanking Dredger', kind: 'device', cost: { ember: 3, moss: 1 }, points: 1,
     harvest: [{ gain: { ember: 2, brine: 1 } }],
   },
   magnet: {
-    name: 'Wreck Magnet', kind: 'device', cost: { ember: 1, gloam: 1 }, scrap: { ember: 1, gloam: 1 },
+    name: 'Wreck Magnet', kind: 'device', cost: { ember: 1, gloam: 1 },
     passives: [{ type: 'onScrap', gain: { ember: 1, gloam: 1 } }],
-    powers: [{ draw: 1 }],
+    powers: [{ draw: 1 }, { pay: { gloam: 1 }, stow: { pearl: 1 } }],
   },
   orrery: {
-    name: 'Orrery of Lost Moons', kind: 'device', cost: { ember: 2, gloam: 2, pearl: 1 }, scrap: { gloam: 1, brine: 1 },
+    name: 'Orrery of Lost Moons', kind: 'device', cost: { ember: 2, gloam: 2, pearl: 1 },
     points: 2,
     powers: [{ pay: { gloam: 2 }, lamps: 1 }],
   },
   windmill: {
-    name: 'Upside-Down Windmill', kind: 'device', cost: { ember: 1, brine: 1 }, scrap: { moss: 1, gloam: 1 },
+    name: 'Upside-Down Windmill', kind: 'device', cost: { ember: 1, brine: 1 },
     powers: [{ gainOne: 1, storm: 1 }],
   },
 
   // ---------- keepsakes ----------
   bottledsquall: {
-    name: 'Bottled Squall', kind: 'keepsake', cost: { brine: 1, gloam: 1 }, scrap: { brine: 2 },
+    name: 'Bottled Squall', kind: 'keepsake', cost: { brine: 1, gloam: 1 },
     harvest: [{ gain: { brine: 2 } }],
     powers: [{ pay: { gloam: 1 }, storm: 3 }],
   },
   seaharp: {
-    name: 'Sea-Bone Harp', kind: 'keepsake', cost: { moss: 2, brine: 1 }, scrap: { moss: 1, brine: 1 }, points: 1,
+    name: 'Sea-Bone Harp', kind: 'keepsake', cost: { moss: 2, brine: 1 }, points: 1,
     passives: [{ type: 'onPlay', what: 'creature', gain: { moss: 1, brine: 1 } }],
     powers: [{ gain: { brine: 1, moss: 1 } }],
   },
   wetledger: {
-    name: 'Ledger of Debts at Sea', kind: 'keepsake', cost: { gloam: 2, moss: 1 }, scrap: { gloam: 1, moss: 1 },
+    name: 'Ledger of Debts at Sea', kind: 'keepsake', cost: { gloam: 2, moss: 1 },
     harvest: [{ gain: { gloam: 1 }, per: { essence: 'pearl', each: 1, max: 3 } }],
-    powers: [{ pay: { gloam: 3 }, gain: { pearl: 2 } }],
+    powers: [{ pay: { gloam: 2 }, stow: { pearl: 2 } }],
   },
   strandpearls: {
-    name: 'String of Black Pearls', kind: 'keepsake', cost: { gloam: 2, brine: 1 }, scrap: { gloam: 2 }, points: 1,
+    name: 'String of Black Pearls', kind: 'keepsake', cost: { gloam: 2, brine: 1 }, points: 1,
     powers: [{ pay: { gloam: 1 }, gain: { pearl: 1 } }],
   },
   kelpmap: {
-    name: 'Map Drawn on Kelp', kind: 'keepsake', cost: { moss: 1, brine: 1 }, scrap: { moss: 2 },
+    name: 'Map Drawn on Kelp', kind: 'keepsake', cost: { moss: 1, brine: 1 },
     harvest: [{ gain: { moss: 1 } }],
     passives: [{ type: 'less', what: 'landmark', off: { moss: 1, ember: 1 } }],
   },
   mask: {
-    name: 'Mask of Someone Else', kind: 'keepsake', cost: { gloam: 1, ember: 2 }, scrap: { ember: 1, gloam: 1 },
+    name: 'Mask of Someone Else', kind: 'keepsake', cost: { gloam: 1, ember: 2 },
     points: 2,
     powers: [{ payOne: 1, gainOne: 3 }],
   },
   candle: {
-    name: 'Candle That Burns Wet', kind: 'keepsake', cost: { ember: 2 }, scrap: { ember: 2 },
+    name: 'Candle That Burns Wet', kind: 'keepsake', cost: { ember: 2 },
     harvest: [{ gain: { ember: 2 } }],
   },
   siren: {
-    name: 'Siren’s Hairbrush', kind: 'keepsake', cost: { brine: 2, gloam: 1 }, scrap: { brine: 1, gloam: 1 }, points: 1,
+    name: 'Siren’s Hairbrush', kind: 'keepsake', cost: { brine: 2, gloam: 1 }, points: 1,
     harvest: [{ gain: { brine: 1 }, per: { essence: 'gloam', each: 2, max: 2 } }],
   },
   violin: {
-    name: 'Waterlogged Violin', kind: 'keepsake', cost: { gloam: 2 }, scrap: { moss: 1, gloam: 1 },
+    name: 'Waterlogged Violin', kind: 'keepsake', cost: { gloam: 2 },
     powers: [{ gain: { gloam: 2, moss: 1 } }, { wake: 'keepsake' }],
   },
   crown: {
-    name: 'Drowned Queen’s Crown', kind: 'keepsake', cost: { pearl: 2, gloam: 1 }, scrap: { gloam: 1, ember: 1 }, points: 3,
+    name: 'Drowned Queen’s Crown', kind: 'keepsake', cost: { pearl: 2, gloam: 1 }, points: 3,
   },
   snowglobe: {
-    name: 'Globe with a Storm in It', kind: 'keepsake', cost: { brine: 2, gloam: 2 }, scrap: { brine: 2 }, points: 1,
-    harvest: [{ gain: { brine: 1, gloam: 1 } }],
+    name: 'Globe with a Storm in It', kind: 'keepsake', cost: { brine: 2, gloam: 2 }, points: 1,
+    harvest: [{ gain: { gloam: 1 } }],
+    powers: [{ pay: { gloam: 1 }, stow: { brine: 3 } }],
     passives: [{ type: 'ward' }],
   },
   seedjar: {
-    name: 'Jar of Sleeping Seeds', kind: 'keepsake', cost: { moss: 1, ember: 1 }, scrap: { moss: 2 },
+    name: 'Jar of Sleeping Seeds', kind: 'keepsake', cost: { moss: 1, ember: 1 },
     harvest: [{ gain: { moss: 1 } }],
-    powers: [{ pay: { ember: 1 }, gain: { moss: 2 } }],
+    powers: [{ pay: { ember: 1 }, stow: { moss: 4 } }],
   },
   parasol: {
-    name: 'Umbrella for Rain from Below', kind: 'keepsake', cost: { brine: 1, ember: 1 }, scrap: { brine: 1, ember: 1 },
+    name: 'Umbrella for Rain from Below', kind: 'keepsake', cost: { brine: 1, ember: 1 },
     harvest: [{ gain: { brine: 1 } }],
     powers: [{ pay: { brine: 2 }, gain: { pearl: 1, moss: 1 } }],
     passives: [{ type: 'ward' }],
   },
   spyglass: {
-    name: 'Tomorrow’s Spyglass', kind: 'keepsake', cost: { gloam: 1, ember: 1 }, scrap: { gloam: 2 },
+    name: 'Tomorrow’s Spyglass', kind: 'keepsake', cost: { gloam: 1, ember: 1 },
     powers: [{ draw: 1 }, { gain: { ember: 1, gloam: 1 } }],
   },
 });
@@ -291,7 +300,7 @@ export const CURIOS = group('curio', {
 export const WRECKERS = group('wrecker', {
   nell: {
     name: 'Nell Tallow, Lamplighter', cost: {},
-    harvest: [{ gain: { ember: 1, moss: 1 } }],
+    harvest: [{ gain: { ember: 1, moss: 1, gloam: 1 } }],
     powers: [{ payOne: 3, lamps: 1 }],
   },
   osric: {
@@ -322,7 +331,7 @@ export const WRECKERS = group('wrecker', {
   ines: {
     name: 'Inés Bravo, Stormcaller', cost: {},
     harvest: [{ gain: { brine: 1, gloam: 1 } }],
-    powers: [{ storm: 1, gain: { gloam: 1 } }],
+    powers: [{ storm: 2, gain: { gloam: 1 } }],
     passives: [{ type: 'ward' }],
   },
   bram: {
@@ -384,11 +393,11 @@ export const LANDMARKS = group('landmark', {
     powers: [{ pay: { gloam: 2, ember: 1 }, lamps: 2 }],
   },
   belltower: {
-    name: 'The Tower That Rings Itself', depth: 3, cost: { ember: 5, brine: 4, moss: 4 }, points: 5,
+    name: 'The Tower That Rings Itself', depth: 3, cost: { ember: 5, brine: 4, moss: 4 }, points: 4,
     powers: [{ gain: { ember: 1, brine: 1, moss: 1 } }],
   },
   palace: {
-    name: 'The Tide Palace', depth: 3, cost: { ember: 4, brine: 4, moss: 4, gloam: 4, pearl: 1 }, points: 5,
+    name: 'The Tide Palace', depth: 3, cost: { ember: 4, brine: 4, moss: 4, gloam: 4, pearl: 2 }, points: 5,
   },
   gardens: {
     name: 'The Drowned King’s Garden', depth: 3, cost: { moss: 7, gloam: 5 }, points: 3,

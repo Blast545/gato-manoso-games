@@ -23,10 +23,20 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npx wrangler dev --port 4173',
-    port: 4173,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'npx wrangler dev --port 4173',
+      port: 4173,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      // With a password in front, for home/test/e2e/password.spec.ts.
+      command:
+        'npx wrangler dev --port 4174 --var "SITE_PASSWORD:tres gatos" --persist-to .wrangler/locked',
+      port: 4174,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+  ],
 });

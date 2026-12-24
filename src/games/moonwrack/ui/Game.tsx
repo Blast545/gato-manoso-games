@@ -7,7 +7,9 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import type { TableProps } from '../../../shared/ui/gameUi';
 import { getLegalActions } from '../engine/actions';
 import { GOAL, LAST_ROUND, cardOf } from '../engine/data';
-import { costFor, inPlay, isUncovered, pointsFrom, pointsOf, purseWorth, ranking, winners } from '../engine/queries';
+import {
+  costFor, inPlay, isPacking, isUncovered, pointsFrom, pointsOf, purseWorth, ranking, stormLoss, winners,
+} from '../engine/queries';
 import type { Action, GameState, LogEntry } from '../engine/types';
 import type { Moonwrack } from '../rules';
 import { ArtDefs, CardArt } from './art/CardArt';
@@ -15,7 +17,7 @@ import { Icon } from './art/Icon';
 import { colorOf } from './art/palette';
 import { CardDialog } from './CardDialog';
 import { CardTile } from './CardTile';
-import { Effects } from './Effects';
+import { Effects, Pips } from './Effects';
 import { Log, LogLine } from './Log';
 import { Pack } from './Pack';
 import { PlayersBar, PurseRow, nameOf } from './Players';
@@ -47,8 +49,9 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   };
 
   // Scrapping and retiring are always possible, so they make nothing glow.
+  const glows: Action['type'][] = ['play', 'claim', 'use', 'lantern', 'shelter', 'overboard'];
   const ready = new Set(
-    legal.filter((a) => a.type === 'play' || a.type === 'claim' || a.type === 'use' || a.type === 'lantern').map(cardIn),
+    legal.filter((a) => glows.includes(a.type)).map(cardIn),
   );
 
   const seat = online?.seats[state.chooser];
@@ -67,6 +70,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
             id={id}
             points={pointsFrom(state, p, id)}
             lamps={state.lamps[id] ?? 0}
+            stowed={state.stowed[id]}
             tired={state.tired.includes(id)}
             ready={i === human && ready.has(id)}
             onOpen={openCard}
@@ -185,7 +189,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         <div className="prompt" data-testid="waiting">
           <div>
             <h2>
-              {waitingFor} {stalled ? 'is away' : state.phase === 'pack' ? 'is packing…' : 'is playing…'}
+              {waitingFor} {stalled ? 'is away' : isPacking(state) ? 'is packing…' : state.storm ? 'faces a storm…' : 'is playing…'}
             </h2>
             <News entries={store.uiLog.slice(-1)} state={state} />
           </div>
@@ -204,6 +208,21 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
             <h2>Take your first lantern</h2>
             <p className="muted">It works for one hour, then you swap it.</p>
           </div>
+        </div>
+      );
+    }
+    if (state.storm && me) {
+      return (
+        <div className="prompt" data-testid="prompt">
+          <div>
+            <h2>A storm of {state.storm.strength} from {nameOf(state, state.storm.from)}</h2>
+            <p className="muted">
+              Take it, or tap a glowing card: a shelter to hide in, or a curio to throw overboard.
+            </p>
+          </div>
+          <button className="primary do" onClick={() => act({ type: 'brace' })} data-testid="brace">
+            Take it: lose <Pips of={stormLoss(me.purse, state.storm.strength)} />
+          </button>
         </div>
       );
     }
@@ -241,8 +260,8 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         </p>
       )}
 
-      {me && myMove && state.phase === 'pack' ? (
-        <Pack player={me} legal={legal} onAct={act} />
+      {me && !me.wrecker ? (
+        <Pack key={me.hand.length} player={me} legal={legal} waiting={myMove ? null : prompt} onAct={act} />
       ) : (
         <>
           <main className="stage" data-testid="board">
@@ -308,7 +327,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         <Dialog title="Retire with which lantern?" onClose={close}>
           <p className="muted">
             You are done for hour {state.round}, storms miss you, and you draw a curio.
-            {state.nextLead === null && ' You are the first to retire, so you begin the next hour.'}
+            {state.nextLead === null && ' You are the first to retire: that is worth a point until the next hour, which you begin.'}
           </p>
           <div className="lantern-list">
             {legal.map(
@@ -328,7 +347,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
       {modal?.kind === 'player' && (
         <Dialog title={nameOf(state, modal.player)} onClose={close}>
           <PlayerSheet state={state} player={modal.player} own={modal.player === human}>
-            {state.phase !== 'pack' && table(modal.player)}
+            {!isPacking(state) && table(modal.player)}
           </PlayerSheet>
           <button className="big" onClick={close}>
             Close
@@ -398,7 +417,7 @@ function PlayerSheet({
         {pointsOf(state, player)} of {GOAL} points, {p.hand.length} curios in hand, {p.satchel.length} in the satchel
         {p.retired ? '. Retired for this hour.' : '.'}
       </p>
-      {own && p.satchel.length > 0 && state.phase !== 'pack' && (
+      {own && p.satchel.length > 0 && !isPacking(state) && (
         <p>
           <b>Still in your satchel:</b> {p.satchel.map((id) => cardOf(id).name).sort().join(', ')}
         </p>
@@ -408,12 +427,13 @@ function PlayerSheet({
   );
 }
 
-/** What the others did since this player last acted; storms that hit first. */
+/** What the others did since this player last acted; a storm that hit them first. */
 function useNews(log: LogEntry[], human: number): LogEntry[] {
   return useMemo(() => {
-    const since = log.map((entry) => entry.player).lastIndexOf(human) + 1;
+    const isHit = (entry: LogEntry): boolean => entry.player === human && entry.text.endsWith('to the storm');
+    const since = log.map((entry) => !isHit(entry) && entry.player === human).lastIndexOf(true) + 1;
     const recent = log.slice(since).filter((entry) => entry.player !== null);
-    const storms = recent.filter((entry) => entry.text.includes(' lost '));
+    const storms = recent.filter(isHit);
     return (storms.length > 0 ? storms : recent).slice(-1);
   }, [log, human]);
 }

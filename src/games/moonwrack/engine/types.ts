@@ -1,4 +1,4 @@
-import type { Common, Essence } from './data';
+import type { Bundle, Common, Essence } from './data';
 
 export interface PlayerConfig {
   name: string;
@@ -16,6 +16,8 @@ export type Purse = Record<Essence, number>;
 export interface Player {
   /** Null until chosen, and hidden from rivals until everyone has packed. */
   wrecker: string | null;
+  /** What is left of the packet this player drafts from. */
+  packet: string[];
   /** The two wreckers to choose from; empty once chosen. */
   offers: string[];
   hand: string[];
@@ -32,11 +34,12 @@ export interface Player {
 }
 
 /**
- * pack: each player in turn chooses a wrecker and three curios to start with.
+ * draft: each player in turn keeps one curio of a packet, then packets move on.
+ * pack: each player in turn chooses a wrecker; the satchel is shuffled.
  * lantern: each player in turn, last seat first, takes a first lantern.
  * play: turns of one action each, until everyone has retired.
  */
-export type Phase = 'pack' | 'lantern' | 'play' | 'over';
+export type Phase = 'draft' | 'pack' | 'lantern' | 'play' | 'over';
 
 export interface LogEntry {
   /** Null for what happens to everyone. */
@@ -44,6 +47,14 @@ export interface LogEntry {
   text: string;
   /** Why a bot did this. */
   reason?: string;
+}
+
+/** A storm that has not reached everyone yet. */
+export interface Storm {
+  from: number;
+  strength: number;
+  /** Who it still reaches; the first of them is to answer. */
+  waiting: number[];
 }
 
 export interface GameState {
@@ -72,16 +83,24 @@ export interface GameState {
   tired: string[];
   /** Lamps lit on each card. */
   lamps: Record<string, number>;
+  /** Essences waiting on cards for the next round. */
+  stowed: Record<string, Bundle>;
+  storm: Storm | null;
   log: LogEntry[];
 }
 
 export type Action =
-  | { type: 'pack'; wrecker: string; keep: string[] }
+  | { type: 'pick'; card: string }
+  | { type: 'pack'; wrecker: string }
   | { type: 'lantern'; lantern: string }
   | { type: 'play'; card: string }
-  | { type: 'scrap'; card: string; into: 'pearl' | 'parts' }
+  | { type: 'scrap'; card: string; into: 'pearl' | [Common, Common] }
   /** Claim a landmark or a figurehead. */
   | { type: 'claim'; card: string }
   /** `pay` and `take` answer payOne and gainOne; `wake` names the card to wake. */
   | { type: 'use'; card: string; power: number; pay?: Common; take?: Common; wake?: string }
-  | { type: 'retire'; lantern: string };
+  | { type: 'retire'; lantern: string }
+  // The three answers to a storm: take it, tire a shelter, or give up a curio.
+  | { type: 'brace' }
+  | { type: 'shelter'; card: string }
+  | { type: 'overboard'; card: string };

@@ -7,6 +7,7 @@ import { GAME_IDS, GAMES, gamePath, isGameId } from '../shared/catalog';
 import type { GameId } from '../shared/catalog';
 import { CODE_LENGTH, readCode } from '../shared/online/protocol';
 import { lastRoom } from '../shared/ui/online/memory';
+import { signInIfAsked } from '../shared/ui/signIn';
 import { COVERS } from './covers';
 
 function hasSavedGame(game: GameId): boolean {
@@ -78,6 +79,7 @@ function JoinByCode(): JSX.Element {
     setProblem(null);
     try {
       const response = await fetch(`/api/rooms/${room}`);
+      signInIfAsked(response);
       if (!response.ok) throw new Error(String(response.status));
       const { game } = (await response.json()) as { game: unknown };
       if (isGameId(game)) return window.location.assign(gamePath(game, room));
