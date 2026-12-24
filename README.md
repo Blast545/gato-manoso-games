@@ -1,4 +1,4 @@
-# Game Table
+# Gato Mañoso Games
 
 Board games in the browser: alone against bots, offline, or online with friends
 who each play on their own device. The main page lists the games; each has its own

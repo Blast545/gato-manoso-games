@@ -1,8 +1,9 @@
 {
   // Hosting for the app and its online games: see docs/ONLINE.md.
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Serves every game. A new name would mean a new address, without the rooms.
-  "name": "smallworld-underground",
+  // Serves every game. The name is part of the address. To change it, rename the
+  // app in Cloudflare first: a deploy under a new name would start without the rooms.
+  "name": "gato-manoso-games",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
