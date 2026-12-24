@@ -292,7 +292,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
       const { tool, from } = using;
       const forks = tool === 'fork' && using.cog ? only(toolMoves, 'fork').filter((a) => a.box === using.cog?.box) : [];
       const steps: Record<ToolId, string> = {
-        coffee: TOOLS.coffee.help,
+        key: TOOLS.key.help,
         oil: TOOLS.oil.help,
         stamp: 'Tap one of your own cogs.',
         twine: TOOLS.twine.help,
@@ -303,9 +303,9 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
       return (
         <Prompt title={TOOLS[tool].name} detail={steps[tool]}>
           {forks.length > 0 && <NumberButtons numbers={forks.map((a) => a.n)} onPick={(n) => using.cog && act({ type: 'fork', from, box: using.cog.box, n })} />}
-          {(tool === 'coffee' || tool === 'oil') && (
+          {(tool === 'key' || tool === 'oil') && (
             <button className="primary" onClick={() => act({ type: tool, from })} data-testid="use-tool">
-              {tool === 'coffee' ? 'Drink it' : 'Oil it'}
+              {tool === 'key' ? 'Wind it back' : 'Oil it'}
             </button>
           )}
           {twines.map((a) => (

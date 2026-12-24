@@ -99,7 +99,7 @@ export interface GameState {
 }
 
 export type ToolAction =
-  | { type: 'coffee'; from: ToolSource }
+  | { type: 'key'; from: ToolSource }
   | { type: 'oil'; from: ToolSource }
   | { type: 'stamp'; from: ToolSource; box: number; at: number }
   | { type: 'twine'; from: ToolSource; box: number }

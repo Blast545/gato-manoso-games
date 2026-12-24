@@ -2,7 +2,7 @@
 
 import type { CSSProperties, JSX, ReactNode } from 'react';
 import { isOpen, ordinal } from '../engine/actions';
-import type { Box, Cog } from '../engine/types';
+import type { Box, Cog, Tie } from '../engine/types';
 import { gearPath } from './art/gear';
 import { listed, numberColor, shortly } from './looks';
 
@@ -49,6 +49,22 @@ export function BoxRow({ box, index, view, label }: { box: Box; index: number; v
   );
 }
 
+/** Twine between two cogs: knotted when they are equal, snapped when they are not. */
+function Twine({ tie }: { tie: Tie }): JSX.Element {
+  const label = tie === 'same' ? 'The same number' : 'Different numbers';
+  const rope =
+    tie === 'same'
+      ? 'M4 10H36M20 10m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0'
+      : 'M3 10H12L17 4M12 10 17 16M37 10H28L23 4M28 10 23 16';
+  return (
+    <svg className={`twine ${tie}`} viewBox="0 0 40 20" role="img" aria-label={label}>
+      <title>{label}</title>
+      <path d={rope} className="edge" />
+      <path d={rope} />
+    </svg>
+  );
+}
+
 function CogCell({ box, index, cog, at, mine, view }: { box: Box; index: number; cog: Cog; at: number; mine: boolean; view: CogsView }): JSX.Element {
   const id = spot(index, at);
   const shown = cog.n > 0;
@@ -92,7 +108,7 @@ function CogCell({ box, index, cog, at, mine, view }: { box: Box; index: number;
         </svg>
       </button>
       <span className={options?.length === 1 ? 'caption sure' : 'caption'}>{caption}</span>
-      {tie && <span className={`tie ${tie}`} title={tie === 'same' ? 'The same number' : 'Different numbers'}>{tie === 'same' ? '=' : '≠'}</span>}
+      {tie && <Twine tie={tie} />}
       {view.onTie && mine && view.canTie(index, at) && (
         <button className="tie-here" onClick={() => view.onTie?.(index, at)} aria-label={`Tie the ${ordinal(at)} cog to the ${ordinal(at + 1)}`} data-testid={`tie-${index}-${at}`}>
           +

@@ -49,10 +49,12 @@ both happen in the same turn, it wins.
 - **[T2]** After a right call, the caller's stamped cog of that number stops first,
   otherwise the leftmost.
 - **[T3]** The time lost shows whether a wrongly called cog was touchy, so it is noted
-  on the cog. With oil no time is lost, and nothing is learned.
+  on the cog.
 - **[T4]** Waiting is free, but only for those who cannot stop anything.
 - **[T5]** The tuning fork counts stopped cogs too, so its answer stays true.
 - **[T6]** Nothing can be undone, since every move tells somebody something.
+- **[T7]** After a right call with oil, the same player goes again, as part of the same turn:
+  the clock does not run in between. A wrong call wastes the oil.
 
 ## Difficulty
 

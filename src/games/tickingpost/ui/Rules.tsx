@@ -39,8 +39,8 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
           <dd>If you hold all the cogs of a number that still run, stop them by yourself.</dd>
           <dt>Tie a string</dt>
           <dd>
-            Tie two neighbouring cogs of your own. Everyone sees whether they have the same number (=) or
-            different ones (≠). This costs {COST.tie} minute. Before the first turn everybody ties one for free.
+            Tie two neighbouring cogs of your own. Everyone sees whether they have the same number (the twine
+            holds) or different ones (it snaps). This costs {COST.tie} minute. Before the first turn everybody ties one for free.
           </dd>
         </dl>
         <p>If you can neither call nor stop anything, you may also wait, for free.</p>

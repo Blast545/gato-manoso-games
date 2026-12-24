@@ -24,7 +24,7 @@ const PICKS = {
   stamp: 'stamper',
   twine: 'rope-coil',
   oil: 'oil-can',
-  coffee: 'coffee-mug',
+  key: 'key',
   seal: 'wax-seal',
   touchy: 'ringing-bell',
   knot: 'knot',

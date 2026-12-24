@@ -83,14 +83,13 @@ describe('a call', () => {
     expect(cold.boxes[2]?.cogs[2]?.not).toEqual([3]);
   });
 
-  it('costs nothing once oiled, and the oil lasts one turn', () => {
-    const s = after(
-      { ...start, shelf: ['oil'], touchy: [3] },
-      { type: 'oil', from: 'shelf' },
-      { type: 'call', box: 1, at: 1, n: 2 },
-    );
-    expect(s).toMatchObject({ clock: 10, oiled: false, shelf: [] });
-    expect(s.boxes[1]?.cogs[1]?.not).toEqual([]);
+  it('gives another turn once oiled, if it is right', () => {
+    const oiled = after({ ...start, shelf: ['oil'] }, { type: 'oil', from: 'shelf' });
+    const right = after(oiled, { type: 'call', box: 1, at: 0, n: 2 });
+    expect(right).toMatchObject({ chooser: 0, turns: 0, oiled: false, shelf: [] });
+    expect(after(right, { type: 'call', box: 1, at: 2, n: 4 }).chooser).toBe(1);
+    const wrong = after(oiled, { type: 'call', box: 1, at: 1, n: 2 });
+    expect(wrong).toMatchObject({ chooser: 1, turns: 1, clock: 8, oiled: false });
   });
 
   it('gets only a "no" in a parcel without hints', () => {
@@ -165,8 +164,8 @@ describe('tools', () => {
 
   it('do what they say', () => {
     const s = after(
-      { ...start, shelf: ['coffee', 'stamp', 'twine', 'scale'] },
-      { type: 'coffee', from: 'shelf' },
+      { ...start, shelf: ['key', 'stamp', 'twine', 'scale'] },
+      { type: 'key', from: 'shelf' },
       { type: 'stamp', from: 'shelf', box: 0, at: 2 },
       { type: 'twine', from: 'shelf', box: 0 },
       { type: 'scale', from: 'shelf', box: 0, at: 1, box2: 1, at2: 3 },

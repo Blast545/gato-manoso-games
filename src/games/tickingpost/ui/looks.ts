@@ -9,7 +9,7 @@ export const playerColor = (player: number): string => PLAYER_COLORS[player] ?? 
 
 export const nameOf = (state: GameState, player: number): string => state.config.players[player]?.name ?? 'Player';
 
-/** "4", "4–6", or "3, 5 or 6". */
+/** "4", or "3, 5 or 6". */
 export function listed(numbers: readonly number[]): string {
   return numbers.length < 2 ? numbers.join('') : `${numbers.slice(0, -1).join(', ')} or ${numbers.at(-1)}`;
 }
@@ -18,7 +18,7 @@ export function listed(numbers: readonly number[]): string {
 export function shortly(numbers: readonly number[]): string {
   const [first, last] = [numbers[0], numbers.at(-1)];
   if (first === undefined || first === last) return String(first ?? '');
-  return numbers.length === 2 ? `${first} ${last}` : `${first}–${last}`;
+  return numbers.length === 2 ? `${first}/${last}` : `${first}–${last}`;
 }
 
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;

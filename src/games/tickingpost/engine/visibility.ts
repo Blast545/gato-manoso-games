@@ -13,7 +13,7 @@ export function getVisibleState(state: GameState, viewer: number): GameState {
   // Once it is over, the boxes are opened.
   if (s.phase === 'over') return s;
   // The kinds of tools still to come are a surprise; how many is not.
-  s.coming = s.coming.map(() => 'coffee');
+  s.coming = s.coming.map(() => 'key');
   const mayFlip = parcelOf(s.parcel)?.flips === true;
   for (const box of s.boxes) {
     if (box.owner === viewer) continue;

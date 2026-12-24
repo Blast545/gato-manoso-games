@@ -98,7 +98,7 @@ const LOOKS: Record<ToolId, Look> = {
     ),
   },
   // Casimir: long face, stubble, watchman's hat, sleepy.
-  coffee: {
+  key: {
     paper: '#7f9fb5', skin: '#e3b48e', shade: '#bd8a66', coat: '#1f2a3c', brows: '#3a2a22',
     mouth: 'M43 73h14',
     front: (

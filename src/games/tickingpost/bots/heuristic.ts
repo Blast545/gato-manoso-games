@@ -2,7 +2,7 @@
 // against leaving a clue. It works only from what its own seat may see.
 
 import { getLegalActions, isOpen } from '../engine/actions';
-import { COFFEE_TICKS, COST, PARCELS } from '../engine/data';
+import { KEY_TICKS, COST, PARCELS } from '../engine/data';
 import type { ToolId } from '../engine/data';
 import { deduce } from '../engine/deduce';
 import type { Deduction } from '../engine/deduce';
@@ -74,11 +74,9 @@ function chooseTool(state: GameState, legal: Action[], odds: Deduction, call: nu
   const kinds = new Set<ToolId>(
     legal.flatMap((a) => ('from' in a ? [a.type] : [])),
   );
-  if (kinds.has('coffee') && state.clockMax - state.clock >= COFFEE_TICKS) return only(legal, 'coffee')[0] ?? null;
+  if (kinds.has('key') && state.clockMax - state.clock >= KEY_TICKS) return only(legal, 'key')[0] ?? null;
   // The rest is for turns without a safe move.
-  if (call > (desperate ? 0.85 : 0.6)) {
-    return kinds.has('oil') && desperate && call < 0.99 ? (only(legal, 'oil')[0] ?? null) : null;
-  }
+  if (call > (desperate ? 0.85 : 0.6)) return null;
   if (kinds.has('scale')) {
     // Weigh a teammate's cog against one of my own.
     const me = state.chooser;
@@ -111,8 +109,7 @@ function chooseTool(state: GameState, legal: Action[], odds: Deduction, call: nu
     });
     if (pick && pick.score > 3) return pick.item;
   }
-  if (kinds.has('twine')) return only(legal, 'twine')[0] ?? null;
-  return kinds.has('oil') ? (only(legal, 'oil')[0] ?? null) : null;
+  return only(legal, 'twine')[0] ?? null;
 }
 
 /** `state` as the chooser sees it. */
@@ -133,23 +130,23 @@ export function chooseAction(state: GameState): Action {
     state.touchy.reduce((sum, t) => sum + (t === n ? 0 : (known.odds[box]?.[at]?.[t] ?? 0)), 0);
   const chance = (a: Of<'call'>): number => known.odds[a.box]?.[a.at]?.[a.n] ?? 0;
   const loss = (a: Of<'call'>): number => {
-    if (state.oiled) return 0;
     const hot = touchy(a.box, a.at, a.n);
     return (1 - chance(a) - hot) * COST.miss + hot * COST.touchy;
   };
   const call = best(only(legal, 'call'), (a) => 2 * chance(a) - loss(a));
   const p = call ? chance(call.item) : 0;
-  if (call && p > 0.999) return call.item;
+  if (call && p > 0.999) {
+    // A sure call is the moment for the oil: it earns a second one.
+    return (state.oiled ? undefined : only(legal, 'oil')[0]) ?? call.item;
+  }
 
   const running = state.boxes.reduce((sum, b) => sum + b.cogs.filter((c) => !c.stopped).length, 0);
   const desperate = state.clock <= COST.miss + (state.touchy.length > 0 ? 2 : 0);
-  if (!state.oiled) {
-    const tool = chooseTool(state, legal, known, p, desperate || running <= 8);
-    if (tool) return tool;
-  }
+  const tool = chooseTool(state, legal, known, p, desperate || running <= 8);
+  if (tool) return tool;
   // Leaving a clue costs less than a wrong call, but stops nothing.
   const tie = bestTie(state, only(legal, 'tie'));
-  if (tie && state.clock > COST.tie && call && !state.oiled && call.score < -0.35) return tie;
+  if (tie && state.clock > COST.tie && call && call.score < -0.35) return tie;
   if (call) return call.item;
   return only(legal, 'wait')[0] ?? tie ?? first;
 }

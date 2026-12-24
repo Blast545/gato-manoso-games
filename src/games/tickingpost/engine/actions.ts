@@ -1,7 +1,7 @@
 // The rules: which moves there are, and what they do. `applyAction` never
 // changes the position it is given. Rulings [T#]: docs/tickingpost/RULES.md.
 
-import { COFFEE_TICKS, COST, PARCELS, TOOLS, parcelOf } from './data';
+import { KEY_TICKS, COST, PARCELS, TOOLS, parcelOf } from './data';
 import type { ToolId } from './data';
 import { captain, openParcel } from './setup';
 import type { Action, Box, Cog, GameState, Happening, ToolAction, ToolSource } from './types';
@@ -52,8 +52,8 @@ function toolActions(state: GameState, tool: ToolId, from: ToolSource, canCall: 
   const me = state.chooser;
   const { boxes } = state;
   switch (tool) {
-    case 'coffee':
-      return state.clock < state.clockMax ? [{ type: 'coffee', from }] : [];
+    case 'key':
+      return state.clock < state.clockMax ? [{ type: 'key', from }] : [];
     case 'oil':
       return canCall && !state.oiled ? [{ type: 'oil', from }] : [];
     case 'stamp':
@@ -248,9 +248,9 @@ function call(s: GameState, me: number, action: Extract<Action, { type: 'call' }
     answer = 'Lower';
   }
   const touchy = s.touchy.includes(cog.n);
-  const cost = s.oiled ? 0 : touchy ? COST.touchy : COST.miss;
+  const cost = touchy ? COST.touchy : COST.miss;
   // [T3] The time lost shows everyone whether this is one of the touchy numbers.
-  if (!s.oiled && s.touchy.length > 0) {
+  if (s.touchy.length > 0) {
     const ruledOut = s.copies.flatMap((_, k) => (k > 0 && s.touchy.includes(k) !== touchy ? [k] : []));
     cog.not = [...new Set([...cog.not, ...ruledOut])].sort((a, b) => a - b);
   }
@@ -259,7 +259,7 @@ function call(s: GameState, me: number, action: Extract<Action, { type: 'call' }
   s.last = { kind: 'miss', player: me, cogs: [{ box, at }] };
   s.log.push({
     player: me,
-    text: `called ${n} on ${name}. ${answer}, and ${cost === 0 ? 'the oil saves the time' : `${minutes(cost)} gone`}`,
+    text: `called ${n} on ${name}. ${answer}, and ${minutes(cost)} gone`,
   });
 }
 
@@ -274,16 +274,16 @@ function applyTool(s: GameState, me: number, action: ToolAction): void {
     s.last = { kind: 'tool', player: me, cogs };
   };
   switch (action.type) {
-    case 'coffee': {
-      const gained = Math.min(COFFEE_TICKS, s.clockMax - s.clock);
+    case 'key': {
+      const gained = Math.min(KEY_TICKS, s.clockMax - s.clock);
       s.clock += gained;
       show([]);
-      return say(`poured coffee: ${minutes(gained)} won back`);
+      return say(`wound the clock back by ${minutes(gained)}`);
     }
     case 'oil':
       s.oiled = true;
       show([]);
-      return say('oiled the mechanism');
+      return say('oiled the mechanism, to go again after a right call');
     case 'stamp': {
       const cog = mustCog(s, action.box, action.at);
       cog.inked = true;
@@ -346,6 +346,11 @@ export function applyAction(state: GameState, action: Action): GameState {
     }
     case 'call':
       call(s, me, action);
+      // [T7] The oil gives another turn after a right call.
+      if (s.oiled && s.last?.kind === 'hit' && isRunning(s, me)) {
+        s.oiled = false;
+        return s;
+      }
       break;
     case 'finish': {
       const cogs: Happening['cogs'] = [];
