@@ -1,0 +1,18 @@
+@font-face {
+  font-family: 'Abril Fatface';
+  font-display: swap;
+  src: url('./fonts/abril-fatface-latin-400-normal.woff2') format('woff2');
+}
+
+.brass-title {
+  font-family: 'Abril Fatface', 'Bodoni 72', Georgia, serif;
+  font-weight: 400;
+  color: #ffd891;
+  text-shadow: 0 2px 14px #0a1416;
+}
+.brass-title span {
+  display: block;
+  font-size: 0.56em;
+  letter-spacing: 0.02em;
+  color: #f4ead6;
+}

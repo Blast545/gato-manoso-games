@@ -12,7 +12,7 @@ test('full 5-player game to a declared winner, offline-capable, resumable', asyn
   test.setTimeout(280_000);
   watchErrors(page);
   await fastBots(page);
-  await page.goto('/');
+  await page.goto('/smallworld/');
 
   // No horizontal scroll on the menu.
   const overflowMenu = await page.evaluate(
@@ -90,7 +90,7 @@ test.describe('desktop', () => {
   }) => {
     watchErrors(page);
     await fastBots(page);
-    await page.goto('/');
+    await page.goto('/smallworld/');
     await page.getByTestId('bots-4').click();
     await page.getByTestId('seed-input').fill('777');
     await page.getByTestId('start-game').click();
@@ -150,7 +150,7 @@ test.describe('desktop', () => {
 test('a turn can be stepped back through, and a random seat starts a game', async ({ page }) => {
   watchErrors(page);
   await fastBots(page);
-  await page.goto('/');
+  await page.goto('/smallworld/');
   await page.getByTestId('seed-input').fill('777');
   await page.getByTestId('start-game').click();
 

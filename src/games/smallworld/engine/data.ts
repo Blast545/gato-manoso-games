@@ -1,6 +1,6 @@
 // Static game data: races, special powers, places & relics.
 // Banner and badge values were read from the rulebook page images
-// (docs/rulebook.txt); token supplies come from the component list.
+// (docs/smallworld/rulebook.txt); token supplies come from the component list.
 
 export type RaceId =
   | 'cultists'

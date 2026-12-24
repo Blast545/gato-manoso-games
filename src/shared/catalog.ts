@@ -28,6 +28,15 @@ export const GAMES = {
   },
 } as const satisfies Record<string, GameInfo>;
 
+/** Shown on the main page, but not playable yet. */
+export const UPCOMING = {
+  brass: {
+    title: 'Brass: Birmingham',
+    blurb: 'Build mills, canals and railways through the Industrial Revolution.',
+    players: '2 to 4 players',
+  },
+} as const satisfies Record<string, Pick<GameInfo, 'title' | 'blurb' | 'players'>>;
+
 export type GameId = keyof typeof GAMES;
 
 export const GAME_IDS = Object.keys(GAMES) as GameId[];

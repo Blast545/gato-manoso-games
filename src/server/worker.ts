@@ -67,6 +67,12 @@ function sameOrigin(request: Request): boolean {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    // Every page is served before the Worker is asked, so this one is mistyped
+    // or gone. Only for people: a missing script must stay an error.
+    if (!pathname.startsWith('/api/') && request.headers.get('Accept')?.includes('text/html')) {
+      return Response.redirect(new URL('/', request.url).href, 302);
+    }
+
     const code = readCode(/^\/api\/rooms\/(\w+)$/.exec(pathname)?.[1] ?? null);
     const upgrade = request.headers.get('Upgrade') === 'websocket';
 

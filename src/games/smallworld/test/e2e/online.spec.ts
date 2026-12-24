@@ -14,7 +14,7 @@ async function device(browser: Browser): Promise<{ context: BrowserContext; page
 
 /** Open a room and return its link. */
 async function openRoom(page: Page, name: string): Promise<string> {
-  await page.goto('/');
+  await page.goto('/smallworld/');
   await page.getByTestId('with-friends').click();
   await page.getByTestId('online-name').fill(name);
   await page.getByTestId('create-room').click();
@@ -36,10 +36,10 @@ test('three friends and a bot play a whole game on their own devices', async ({ 
   const pages = [ana.page, ben.page, cleo.page];
 
   const link = await openRoom(ana.page, 'Ana');
-  expect(link).toMatch(/\?room=[A-Z2-9]{6}$/);
+  expect(link).toMatch(/\/smallworld\/\?room=[A-Z2-9]{6}$/);
   await joinRoom(ben.page, link, 'Ben');
   // By code instead of by link.
-  await cleo.page.goto('/');
+  await cleo.page.goto('/smallworld/');
   await cleo.page.getByTestId('with-friends').click();
   await cleo.page.getByTestId('online-name').fill('Cleo');
   await cleo.page.getByTestId('room-code').fill(link.slice(-6).toLowerCase());
@@ -148,7 +148,9 @@ test('friends can drop out, be replaced by a bot, and come back', async ({ brows
   await ben.page.getByTestId('rejoin').click();
   await expect(ben.page.getByTestId('combo-picker')).toBeVisible();
 
+  // An address from before there were several games.
   await guest.page.goto('/?room=ZZZZZZ');
+  await expect(guest.page).toHaveURL(/\/smallworld\/\?room=ZZZZZZ$/);
   await expect(guest.page.getByText('This game can’t be opened')).toBeVisible();
   expect(errors.filter((e) => !e.includes('ERR_INTERNET_DISCONNECTED'))).toEqual([]);
 });
