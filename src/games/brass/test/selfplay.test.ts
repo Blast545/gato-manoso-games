@@ -19,6 +19,6 @@ describe.each([2, 3, 4])('self-play with %i players', (players) => {
       const { state } = playGame(players, seed, botChooser);
       total += state.players.reduce((n, p) => n + p.vp, 0) / players;
     }
-    expect(total / games).toBeGreaterThan(80);
+    expect(total / games).toBeGreaterThan(85);
   });
 });

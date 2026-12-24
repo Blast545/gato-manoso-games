@@ -3,13 +3,11 @@
 
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { GAME_IDS, GAMES, UPCOMING, gamePath, isGameId } from '../shared/catalog';
+import { GAME_IDS, GAMES, gamePath, isGameId } from '../shared/catalog';
 import type { GameId } from '../shared/catalog';
 import { CODE_LENGTH, readCode } from '../shared/online/protocol';
 import { lastRoom } from '../shared/ui/online/memory';
 import { COVERS } from './covers';
-
-const UPCOMING_IDS = Object.keys(UPCOMING) as (keyof typeof UPCOMING)[];
 
 function hasSavedGame(game: GameId): boolean {
   try {
@@ -28,9 +26,6 @@ export function Home(): JSX.Element {
       <main className="shelf">
         {GAME_IDS.map((id) => (
           <Poster key={id} id={id} />
-        ))}
-        {UPCOMING_IDS.map((id) => (
-          <UpcomingPoster key={id} id={id} />
         ))}
       </main>
       <JoinByCode />
@@ -65,28 +60,6 @@ function Poster({ id }: { id: GameId }): JSX.Element {
             </a>
           )}
         </div>
-      </div>
-    </article>
-  );
-}
-
-function UpcomingPoster({ id }: { id: keyof typeof UPCOMING }): JSX.Element {
-  const { Cover, CoverTitle } = COVERS[id];
-  const { blurb, players } = UPCOMING[id];
-  return (
-    <article className="poster upcoming" data-testid={`game-${id}`}>
-      <div className="poster-art">
-        <Cover />
-        <h2>
-          <CoverTitle />
-        </h2>
-      </div>
-      <div className="poster-text">
-        <p>{blurb}</p>
-        <p className="muted">{players}</p>
-        <p className="poster-actions">
-          <strong>Still being built</strong>
-        </p>
       </div>
     </article>
   );

@@ -8,9 +8,9 @@
 // A cache-first shell (the previous version) froze the installed PWA on its
 // first-cached build forever — the static cache name meant `activate` never
 // evicted it. Bump CACHE whenever this logic changes to purge old entries.
-const CACHE = 'games-shell-v5';
+const CACHE = 'games-shell-v6';
 // The main page and each game's page; every one works offline.
-const PAGES = ['/', '/smallworld/'];
+const PAGES = ['/', '/smallworld/', '/brass/'];
 
 /** Keep a page together with the scripts and styles its HTML names. */
 async function keepPage(cache, page) {

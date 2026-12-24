@@ -8,7 +8,7 @@ import { ranking } from '../engine/queries';
 import type { Action, GameState } from '../engine/types';
 import { Icon } from './art/Icon';
 import type { IconId } from './art/Icon';
-import { INDUSTRY_ICONS, colorOf } from './looks';
+import { INDUSTRY_ICONS, colorOf, signed } from './looks';
 import type { Field, Plan } from './plan';
 import { nameOf } from './Players';
 
@@ -184,7 +184,7 @@ export function GameOver({ state, children }: { state: GameState; children: Reac
                   </th>
                   <td>{(canal?.links ?? 0) + (canal?.tiles ?? 0)}</td>
                   <td>{(rail?.links ?? 0) + (rail?.tiles ?? 0)}</td>
-                  <td>£{incomeLevel(me?.income ?? 0)}</td>
+                  <td>{signed(incomeLevel(me?.income ?? 0))}</td>
                   <td>
                     <b>{me?.vp}</b>
                   </td>

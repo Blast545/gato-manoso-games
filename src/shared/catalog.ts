@@ -21,21 +21,12 @@ export const GAMES = {
   },
   brass: {
     title: 'Brass: Birmingham',
-    blurb: 'Build mills, dig canals and lay railways to outgrow your rivals.',
+    blurb: 'Build mills, canals and railways through the Industrial Revolution.',
     players: '2 to 4 players',
     saveKey: 'brass-save-v1',
     speedKey: 'brass-speed',
   },
 } as const satisfies Record<string, GameInfo>;
-
-/** Shown on the main page, but not playable yet. */
-export const UPCOMING = {
-  brass: {
-    title: 'Brass: Birmingham',
-    blurb: 'Build mills, canals and railways through the Industrial Revolution.',
-    players: '2 to 4 players',
-  },
-} as const satisfies Record<string, Pick<GameInfo, 'title' | 'blurb' | 'players'>>;
 
 export type GameId = keyof typeof GAMES;
 

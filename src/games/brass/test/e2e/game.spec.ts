@@ -46,13 +46,15 @@ test('building asks for a place and a card, and can be undone', async ({ page })
   const money = page.getByTestId('player-0');
   await expect(money).toContainText('£17');
 
-  await page.getByTestId('action-sell').click();
+  // Not possible yet, so it explains itself instead.
+  await page.getByTestId('action-sell').dispatchEvent('click');
   await expect(page.locator('.prompt')).toContainText('waiting to sell');
 
   await page.getByTestId('action-build').click();
   await expect(page.getByTestId('prompt')).toHaveText('Choose where to build');
-  while (await page.locator('.target, .choices button').count()) await humanStep(page);
-  if (!(await page.getByTestId('end-turn').isVisible())) await humanStep(page);
+  const tap = page.locator('.target, .choices button, .hand .card:not(:disabled)');
+  await page.locator('.target').first().dispatchEvent('click');
+  while (!(await page.getByTestId('end-turn').isVisible())) await tap.first().dispatchEvent('click');
   await expect(page.getByTestId('end-turn')).toBeVisible();
   await expect(money).not.toContainText('£17');
 

@@ -16,7 +16,8 @@ let turn = 0;
 /** A different choice each time, but the same ones in every run. */
 const pick = (n: number): number => {
   turn = (turn * 1103515245 + 12345) & 0x7fffffff;
-  return turn % n;
+  // The low bits of this sequence repeat quickly.
+  return (turn >> 12) % n;
 };
 
 async function tapOne(options: Locator): Promise<boolean> {
@@ -29,7 +30,9 @@ async function tapOne(options: Locator): Promise<boolean> {
 
 /** Make one tap for the person at this screen; false when there is nothing to do. */
 export async function humanStep(page: Page): Promise<boolean> {
-  if (await page.getByTestId('waiting').isVisible()) return false;
+  for (const id of ['waiting', 'game-over']) {
+    if (await page.getByTestId(id).isVisible()) return false;
+  }
   for (const id of ['end-turn', 'enough']) {
     if (await page.getByTestId(id).isVisible()) {
       await page.getByTestId(id).click();
@@ -39,8 +42,10 @@ export async function humanStep(page: Page): Promise<boolean> {
   if (await tapOne(page.locator('.target'))) return true;
   if (await tapOne(page.locator('.choices button'))) return true;
   if (await page.getByTestId('action-pass').isVisible()) {
-    const actions = page.locator('.action:not(.refused):not([data-testid=action-scout])');
-    if ((await actions.count()) > 0) return tapOne(actions);
+    // Loans and scouting are always there, and would crowd out the rest.
+    const open = '.action:not(.refused):not([data-testid=action-scout])';
+    if (await tapOne(page.locator(`${open}:not([data-testid=action-loan])`))) return true;
+    if (await tapOne(page.locator(open))) return true;
     await page.getByTestId('action-pass').click();
     return true;
   }

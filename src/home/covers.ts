@@ -3,11 +3,11 @@
 import type { ComponentType } from 'react';
 import * as brass from '../games/brass/Cover';
 import * as smallworld from '../games/smallworld/cover/Cover';
-import type { GameId, UPCOMING } from '../shared/catalog';
+import type { GameId } from '../shared/catalog';
 
 interface GameCover {
   Cover: ComponentType;
   CoverTitle: ComponentType;
 }
 
-export const COVERS: Record<GameId | keyof typeof UPCOMING, GameCover> = { smallworld, brass };
+export const COVERS: Record<GameId, GameCover> = { smallworld, brass };

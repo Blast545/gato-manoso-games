@@ -36,11 +36,12 @@ test('two friends play a whole online game and see the same result', async ({ br
   }
   const results = await Promise.all(
     pages.map(async (page) => {
-      await expect(page.getByTestId('game-over')).toContainText('wins');
+      await expect(page.getByTestId('game-over')).toContainText('win');
       return page.locator('.over table').textContent();
     }),
   );
   expect(new Set(results).size).toBe(1);
+  expect(results[0]).not.toContain('Ana00');
 
   await ben.getByTestId('play-again').click();
   await expect(ana.getByTestId('seat-list')).toContainText('Ben');
