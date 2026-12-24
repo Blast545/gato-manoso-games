@@ -21,7 +21,7 @@ export function Home(): JSX.Element {
   return (
     <div className="home">
       <header className="home-head">
-        <h1>Game Table</h1>
+        <h1>Gato Mañoso Games</h1>
       </header>
       <main className="shelf">
         {GAME_IDS.map((id) => (
