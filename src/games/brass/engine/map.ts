@@ -26,7 +26,7 @@ export const SPACES: Record<BuildPlace, readonly (readonly Industry[])[]> = {
     ['cotton', 'brewery'],
   ],
   stafford: [['goods', 'brewery'], ['pottery']],
-  burton: [['goods', 'brewery'], ['coal']],
+  burton: [['goods', 'coal'], ['brewery']],
   cannock: [['goods', 'coal'], ['coal']],
   tamworth: [
     ['cotton', 'coal'],
@@ -134,7 +134,7 @@ export const ROUTES: readonly Route[] = [
   route(both, 'redditch', 'oxford'),
   route(both, 'redditch', 'gloucester'),
   route(both, 'tamworth', 'nuneaton'),
-  route(both, 'nuneaton', 'coventry'),
+  route(rail, 'nuneaton', 'coventry'),
 ];
 
 export const ROUTE_BY_ID: ReadonlyMap<string, Route> = new Map(ROUTES.map((r) => [r.id, r]));

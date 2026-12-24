@@ -173,12 +173,12 @@ describe('coal, iron and beer', () => {
 
   it('uses own beer from afar, a rival brewery only when joined', () => {
     const s = position({
-      tiles: { 'worcester.0': tile(0, 'cotton', 1), 'burton.0': tile(1, 'brewery', 1, 1) },
+      tiles: { 'worcester.0': tile(0, 'cotton', 1), 'burton.1': tile(1, 'brewery', 1, 1) },
       links: { 'worcester-gloucester': 0 },
       merchants: [{ town: 'gloucester', demand: 'cotton', beer: false }],
     });
     expect(saleOptions(s, 0)).toHaveLength(0);
-    s.tiles['burton.0'] = tile(0, 'brewery', 1, 1);
+    s.tiles['burton.1'] = tile(0, 'brewery', 1, 1);
     expect(saleOptions(s, 0)).toHaveLength(1);
   });
 });
@@ -196,13 +196,13 @@ describe('railways', () => {
     const dry = applyAction(s, lay);
     expect(dry.phase).toBe('action');
     expect(dry.players[0]?.spent).toBe(5);
-    s.tiles['burton.0'] = tile(0, 'brewery', 2, 1);
+    s.tiles['burton.1'] = tile(0, 'brewery', 2, 1);
     const one = applyAction(s, lay);
     expect(one.phase).toBe('more');
     const two = applyAction(one, { type: 'moreNetwork', route: 'birmingham-oxford' });
     expect(two.players[0]?.spent).toBe(15);
     expect(two.tiles['dudley.0']?.stock).toBe(1);
-    expect(two.tiles['burton.0']?.flipped).toBe(true);
+    expect(two.tiles['burton.1']?.flipped).toBe(true);
     expect(two.actionsLeft).toBe(1);
     expect(applyAction(one, { type: 'enough' }).actionsLeft).toBe(1);
   });
@@ -251,10 +251,10 @@ describe('selling', () => {
 
   it('asks whose beer to use when there is a choice', () => {
     const s = mills();
-    s.tiles['burton.0'] = tile(0, 'brewery', 1, 1);
+    s.tiles['burton.1'] = tile(0, 'brewery', 1, 1);
     const asked = applyAction(s, sell(s.players[0]?.hand[0] ?? ''));
     expect(getLegalActions(asked)).toEqual([
-      { type: 'take', from: 'burton.0' },
+      { type: 'take', from: 'burton.1' },
       { type: 'take', from: 'merchant' },
     ]);
   });
