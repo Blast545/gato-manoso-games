@@ -1,7 +1,7 @@
 // Plays whole games without a person: with random moves or with the bots.
 
 import { applyAction, getLegalActions } from '../engine/actions';
-import { ANIMALS, ANIMALS_EACH, LOTS } from '../engine/data';
+import { ANIMALS, ANIMALS_EACH, LOTS, SHAPES } from '../engine/data';
 import { neighbors } from '../engine/hex';
 import { nextInt, seedRng } from '../engine/rng';
 import { groups } from '../engine/scoring';
@@ -10,7 +10,7 @@ import type { Action, GameConfig, GameState } from '../engine/types';
 import { getVisibleState } from '../engine/visibility';
 import { chooseAction } from '../bots/heuristic';
 
-export const configFor = (players: number, seed: number, pieces: 2 | 4 = 4): GameConfig => ({
+export const configFor = (players: number, seed: number, pieces: 2 | 3 | 4 = 3): GameConfig => ({
   seed,
   pieces,
   players: Array.from({ length: players }, (_, i) => ({ name: `P${i + 1}`, controller: 'bot' })),
@@ -36,8 +36,9 @@ export function checkInvariants(s: GameState): void {
     throw new Error(`turn ${s.turn}, ${s.phase}: ${what}`);
   };
   const cells = s.players.flatMap((p) => Object.values(p.land));
-  const { shape } = s.lots[0]?.piece ?? {};
-  const [size, pieces] = shape === 'pair' ? [2, 80] : [4, 60];
+  const shape = s.lots[0]?.piece.shape ?? 'row';
+  const size = SHAPES[shape].length;
+  const pieces = shape === 'pair' ? 80 : 60;
   const laid = s.players.reduce((n, p) => n + Object.keys(p.land).length - 6, 0) / size;
   if (laid + s.lots.length + s.stack.length + (s.piece ? 1 : 0) !== pieces) fail('land went missing');
   for (const animal of ANIMALS) {
@@ -54,7 +55,7 @@ export function playGame(
   players: number,
   seed: number,
   choose: Chooser,
-  pieces: 2 | 4 = 4,
+  pieces: 2 | 3 | 4 = 3,
 ): { state: GameState; actions: Action[] } {
   let state = createInitialState(configFor(players, seed, pieces), seed);
   const actions: Action[] = [];

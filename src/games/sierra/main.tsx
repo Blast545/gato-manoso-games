@@ -10,8 +10,8 @@ import { NewGame } from './ui/NewGame';
 import { Rules } from './ui/Rules';
 import { SeatsPreview, StartFrame } from './ui/StartFrame';
 
-// A game saved before land came in fours goes on with its old pieces. New games
-// say what they use, so a save that doesn't is an old one.
+// A game saved when land came in twos goes on with its old pieces. Later games
+// say what they use, so a save that doesn't is one of those.
 try {
   const { saveKey } = GAMES.sierra;
   const save = JSON.parse(localStorage.getItem(saveKey) ?? 'null') as { config?: GameConfig } | null;

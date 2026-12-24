@@ -34,11 +34,14 @@ export interface Tile {
  * The first is at 0,0, and the piece turns around it.
  */
 export const SHAPES = {
+  row: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }],
+  bend: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: 1 }],
+  clover: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 0, r: 1 }],
+  // Only in games that began when land came in fours or twos.
   diamond: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 2, r: -1 }],
   wave: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: 1 }, { q: 2, r: 1 }],
   arch: [{ q: 0, r: 0 }, { q: 1, r: -1 }, { q: 2, r: -1 }, { q: 2, r: 0 }],
   star: [{ q: 1, r: 0 }, { q: 0, r: 0 }, { q: -1, r: 1 }, { q: 0, r: -1 }].map(({ q, r }) => ({ q: q - 1, r })),
-  /** Only in games that began when land came in twos. */
   pair: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
 } as const satisfies Record<string, readonly Hex[]>;
 export type Shape = keyof typeof SHAPES;
@@ -48,57 +51,56 @@ export interface Piece {
   tiles: readonly Tile[];
 }
 
-export const ROUNDS = 9;
+export const ROUNDS = 10;
 export const LOTS = 4;
 /** Animals that come with every piece of land. */
 export const COMPANY = 2;
 export const ANIMALS_EACH = 20;
 
 /** Which habitats a piece joins, by their place in HABITATS counted from `a`. */
-const BLENDS: readonly (readonly [number, number, number, number])[] = [
-  [0, 0, 1, 1],
-  [0, 0, 2, 2],
-  [1, 0, 0, 3],
+const BLENDS: readonly (readonly [number, number, number])[] = [
+  [0, 0, 1],
+  [2, 0, 0],
+  [1, 0, 2],
+  [0, 3, 1],
 ];
 
 /**
- * 60 pieces: every shape in fifteen blends of habitats, so that all habitats
- * are equally common. Each piece has one tile without animals, one with both
- * residents of its habitat and two with one of them, which take turns. Every
- * other piece has a den on one of these two.
+ * 60 pieces: every shape in twenty blends of habitats, so that all habitats
+ * are equally common. Every tile has an animal: one shows both residents of
+ * its habitat and the others one of them, taking turns. Every other piece has
+ * a den on one of these two.
  */
 export function allPieces(): Piece[] {
   const pieces: Piece[] = [];
   const next = Object.fromEntries(HABITATS.map((h) => [h, 0])) as Record<Habitat, number>;
   const dens = Object.fromEntries(ANIMALS.map((a) => [a, 0])) as Record<Animal, number>;
-  for (const shape of ['diamond', 'wave', 'arch', 'star'] as const) {
+  (['row', 'bend', 'clover'] as const).forEach((shape, i) => {
     BLENDS.forEach((blend, b) => {
+      const shared = (i + b) % 3;
       HABITATS.forEach((_, a) => {
         const n = pieces.length;
-        const plain = (n + b) % 4;
-        const shared = (plain + 1 + (a % 3)) % 4;
-        const tiles = blend.map((step, i): Tile => {
+        const tiles = blend.map((step, t): Tile => {
           const habitat = HABITATS[(a + step) % HABITATS.length] ?? 'forest';
-          if (i === plain) return { habitat, homes: [], den: null };
           const both = residents(habitat);
-          if (i === shared) return { habitat, homes: both, den: null };
-          const animal = both[next[habitat]++ % 2] ?? 'puma';
-          return { habitat, homes: [animal], den: null };
+          const animal = both[t === shared ? 0 : next[habitat]++ % 2] ?? 'puma';
+          return { habitat, homes: t === shared ? both : [animal], den: null };
         });
-        if (n % 2 === 0) {
-          // The den goes to the animal that has the fewest so far.
-          const [tile] = tiles
-            .filter((t) => t.homes.length === 1)
-            .sort((x, y) => dens[x.homes[0] ?? 'puma'] - dens[y.homes[0] ?? 'puma']);
-          const animal = tile?.homes[0];
-          if (tile && animal) {
-            tile.den = animal;
-            dens[animal] += 1;
-          }
-        }
+        if (n % 2 === 0) addDen(tiles, dens);
         pieces.push({ shape, tiles });
       });
     });
-  }
+  });
   return pieces;
+}
+
+/** Put a den beside a single picture, of the animal that has the fewest so far. */
+export function addDen(tiles: readonly Tile[], dens: Record<Animal, number>): void {
+  const [tile] = tiles
+    .filter((t) => t.homes.length === 1)
+    .sort((x, y) => dens[x.homes[0] ?? 'puma'] - dens[y.homes[0] ?? 'puma']);
+  const animal = tile?.homes[0];
+  if (!tile || !animal) return;
+  tile.den = animal;
+  dens[animal] += 1;
 }

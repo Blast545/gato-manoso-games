@@ -24,7 +24,7 @@ export const rules: GameRules<Sierra> = {
   maxSeats: MAX_PLAYERS,
   botNames: BOT_NAMES,
   newTable,
-  // Online rooms may hold a position from before land came in fours.
+  // Online rooms may hold a position from when land came in twos.
   play: (table, action, reason) => play({ ...table, state: upToDate(table.state) }, action, reason),
   rewind,
   toMove: (state) => (state.phase === 'over' ? null : state.chooser),

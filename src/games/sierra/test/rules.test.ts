@@ -91,19 +91,19 @@ describe('pieces', () => {
     const tiles = pieces.flatMap((p) => p.tiles);
     const count = (test: (t: (typeof tiles)[number]) => boolean): number => tiles.filter(test).length;
     for (const h of HABITATS) {
-      expect(count((t) => t.habitat === h)).toBe(48);
+      expect(count((t) => t.habitat === h)).toBe(36);
       for (const a of residents(h)) expect(count((t) => t.habitat === h && t.homes.includes(a))).toBe(24);
     }
     for (const a of ANIMALS) expect(Math.abs(count((t) => t.den === a) - 6)).toBeLessThanOrEqual(1);
     for (const { shape, tiles } of pieces) {
-      expect(tiles.map((t) => t.homes.length).sort()).toEqual([0, 1, 1, 2]);
+      expect(tiles.map((t) => t.homes.length).sort()).toEqual([1, 1, 2]);
       expect(tiles.every((t) => t.homes.every((a) => residents(t.habitat).includes(a)))).toBe(true);
       expect(groups(cellsOf(shape, { q: 0, r: 0, turn: 0 }))).toHaveLength(1);
     }
   });
 });
 
-const first = (s: GameState): Place => placements(s.players[s.chooser]?.land ?? {}, s.piece?.shape ?? 'star')[0] as Place;
+const first = (s: GameState): Place => placements(s.players[s.chooser]?.land ?? {}, s.piece?.shape ?? 'row')[0] as Place;
 
 describe('a turn', () => {
   it('takes land and two animals, lays it, settles both and ends', () => {
@@ -155,19 +155,19 @@ describe('a turn', () => {
   });
 
   it('lays land only on free cells that touch the rest', () => {
-    const wave = allPieces().find((p) => p.shape === 'wave') ?? null;
-    const s = { ...position(), phase: 'place' as const, piece: wave };
+    const bend = allPieces().find((p) => p.shape === 'bend') ?? null;
+    const s = { ...position(), phase: 'place' as const, piece: bend };
     const lay = (q: number, r: number, turn: number): (() => GameState) => () => applyAction(s, { type: 'place', q, r, turn });
     expect(lay(2, 0, 0)).not.toThrow();
     expect(lay(6, 0, 0)).toThrow();
     expect(lay(0, 0, 0)).toThrow();
     expect(lay(2, 0, 3)).toThrow();
     // Its far end may be what touches the camp.
-    expect(lay(4, 1, 3)).not.toThrow();
+    expect(lay(3, 1, 3)).not.toThrow();
     for (const shape of Object.keys(SHAPES) as Shape[]) {
       const all = placements(s.players[0]?.land ?? {}, shape);
       expect(new Set(all.map((a) => JSON.stringify(a))).size).toBe(all.length);
-      for (const a of all) expect(() => applyAction({ ...s, piece: { shape, tiles: wave?.tiles ?? [] } }, a)).not.toThrow();
+      for (const a of all) expect(() => applyAction({ ...s, piece: { shape, tiles: (bend?.tiles ?? []).concat(bend?.tiles ?? []) } }, a)).not.toThrow();
     }
   });
 

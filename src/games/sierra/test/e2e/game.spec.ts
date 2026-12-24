@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import fourGame from '../four-game.json' with { type: 'json' };
 import oldGame from '../old-game.json' with { type: 'json' };
 import { errors, humanStep, watchErrors } from './play';
 
@@ -56,7 +57,7 @@ test('alone: lay, turn, settle and take it all back', async ({ page }) => {
   await page.getByTestId('lot-1').click();
   await expect(page.getByTestId('prompt')).toContainText('Lay your land');
   await page.locator('.open.target').first().dispatchEvent('click');
-  await expect(page.locator('.board .ghost')).toHaveCount(4);
+  await expect(page.locator('.board .ghost')).toHaveCount(3);
   const places = (): Promise<(string | null)[]> =>
     page.locator('.board .ghost').evaluateAll((all) => all.map((g) => g.getAttribute('transform')));
   const before = await places();
@@ -66,10 +67,17 @@ test('alone: lay, turn, settle and take it all back', async ({ page }) => {
   // Wherever it is laid, the piece is in view.
   for (const n of [3, 8]) {
     await page.locator('.open.target').nth(n).dispatchEvent('click');
-    for (const i of [0, 1, 2, 3]) await expect(page.getByTestId(`ghost-${i}`)).toBeInViewport({ ratio: 0.9 });
+    // By measure: the browser's own notion of in view counts room for sharp corners.
+    await expect.poll(() => page.locator('.board').evaluate((board) => {
+      const inside = board.getBoundingClientRect();
+      return [...board.querySelectorAll('.ghost .rim')].filter((rim) => {
+        const r = rim.getBoundingClientRect();
+        return r.left >= inside.left && r.right <= inside.right && r.top >= inside.top && r.bottom <= inside.bottom;
+      }).length;
+    })).toBe(3);
   }
   await page.getByTestId('lay').click();
-  await expect(page.locator('.board .cell')).toHaveCount(10);
+  await expect(page.locator('.board .cell')).toHaveCount(9);
   await settleBoth(page);
   for (let i = 0; i < 4; i++) await page.getByTestId('undo').click();
   await expect(page.getByTestId('prompt')).toContainText('Take some land');
@@ -121,23 +129,28 @@ test('goals, log and rules are readable on a phone', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a game saved before land came in fours goes on', async ({ page }) => {
-  await page.goto('/sierra/');
-  const { config, actions } = oldGame;
-  const players = config.players.map((p, i) => ({ ...p, controller: i === 0 ? 'human' : 'bot' }));
-  const kept = actions.slice(0, oldGame.round.played);
-  await page.evaluate((save) => localStorage.setItem('sierra-save-v1', save), JSON.stringify({
-    config: { ...config, players },
-    actions: kept,
-    reasons: kept.map(() => null),
-  }));
-  await page.reload();
-  await expect(page.locator('.rounds')).toHaveText('Round 9 of 16');
-  await expect(page.getByTestId('lot-0')).toBeEnabled({ timeout: 30_000 });
-  await page.getByTestId('lot-0').click();
-  await page.locator('.open.target').first().dispatchEvent('click');
-  await expect(page.locator('.board .ghost')).toHaveCount(2);
-  await page.reload();
-  await expect(page.locator('.rounds')).toHaveText('Round 9 of 16');
-  expect(errors).toEqual([]);
-});
+for (const { name, game, hexes, round } of [
+  { name: 'twos', game: oldGame, hexes: 2, round: 'Round 9 of 16' },
+  { name: 'fours', game: fourGame, hexes: 4, round: 'Round 5 of 9' },
+]) {
+  test(`a game saved when land came in ${name} goes on`, async ({ page }) => {
+    await page.goto('/sierra/');
+    const { config, actions } = game;
+    const players = config.players.map((p, i) => ({ ...p, controller: i === 0 ? 'human' : 'bot' }));
+    const kept = actions.slice(0, game.round.played);
+    await page.evaluate((save) => localStorage.setItem('sierra-save-v1', save), JSON.stringify({
+      config: { ...config, players },
+      actions: kept,
+      reasons: kept.map(() => null),
+    }));
+    await page.reload();
+    await expect(page.locator('.rounds')).toHaveText(round);
+    await expect(page.getByTestId('lot-0')).toBeEnabled({ timeout: 30_000 });
+    await page.getByTestId('lot-0').click();
+    await page.locator('.open.target').first().dispatchEvent('click');
+    await expect(page.locator('.board .ghost')).toHaveCount(hexes);
+    await page.reload();
+    await expect(page.locator('.rounds')).toHaveText(round);
+    expect(errors).toEqual([]);
+  });
+}

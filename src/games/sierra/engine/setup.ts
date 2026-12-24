@@ -3,13 +3,16 @@
 import { ANIMALS, ANIMALS_EACH, COMPANY, HABITATS, LOTS, ROUNDS, allPieces, residents } from './data';
 import type { Animal, Habitat } from './data';
 import { keyOf, neighbor } from './hex';
-import { OLD_ROUNDS, oldPieces } from './legacy';
+import { OLD_EDITIONS } from './legacy';
+import type { Edition } from './legacy';
 import { nextInt, seedRng, shuffled } from './rng';
 import type { Goals } from './scoring';
 import type { GameConfig, GameState, Land, Lot } from './types';
 
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 4;
+
+const EDITION: Edition = { rounds: ROUNDS, company: COMPANY, pieces: allPieces };
 
 /** Everyone starts around a campfire with one hex of each habitat, and one home for each animal. */
 const CAMP: readonly Habitat[] = ['forest', 'grassland', 'lagoon', 'canyon', 'peaks'];
@@ -34,10 +37,12 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     rng = next;
     return value;
   };
-  const old = config.pieces === 2;
+  const { pieces = 3 } = config;
+  const edition = pieces === 3 ? EDITION : OLD_EDITIONS[pieces];
+  const old = pieces === 2;
   const first = draw(n);
   const goals = Object.fromEntries(ANIMALS.map((a) => [a, draw(3)])) as Goals;
-  const [stack, r1] = shuffled(old ? oldPieces() : allPieces(), rng);
+  const [stack, r1] = shuffled(edition.pieces(), rng);
   const [bag, r2] = shuffled(
     ANIMALS.flatMap((a) => Array.from({ length: ANIMALS_EACH }, () => a)),
     r1,
@@ -46,7 +51,7 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     config,
     rng: r2,
     round: 1,
-    rounds: old ? OLD_ROUNDS : ROUNDS,
+    rounds: edition.rounds,
     turn: 1,
     phase: 'take',
     first,
@@ -63,7 +68,7 @@ export function createInitialState(config: GameConfig, seed: number): GameState 
     scores: null,
     log: [{ player: null, text: 'Round 1' }],
   };
-  refill(state, old ? 1 : COMPANY);
+  refill(state, edition.company);
   return state;
 }
 
