@@ -1,0 +1,16 @@
+{
+  "name": "Sierra Mansa",
+  "short_name": "Sierra Mansa",
+  "description": "Grow a quiet valley and give its animals a home, alone, against bots or with friends.",
+  "id": "/sierra/",
+  "start_url": "/sierra/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#dcebdc",
+  "theme_color": "#fffaec",
+  "icons": [
+    { "src": "/sierra/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/sierra/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

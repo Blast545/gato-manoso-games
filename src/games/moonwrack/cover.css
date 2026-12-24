@@ -1,0 +1,13 @@
+@font-face {
+  font-family: 'Almendra';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/almendra-latin-700-normal.woff2') format('woff2');
+}
+
+.moonwrack-title {
+  font-family: 'Almendra', Georgia, serif;
+  font-weight: 700;
+  color: #fff3cf;
+  text-shadow: 0 2px 0 #0a1a2c, 0 4px 22px #0a1a2c;
+}
