@@ -40,7 +40,8 @@ export async function humanStep(page: Page): Promise<boolean> {
     }
   }
   if (await tapOne(page.locator('.target'))) return true;
-  if (await tapOne(page.locator('.choices button'))) return true;
+  // Online, the game can end since the check above: never tap "Leave" on the result.
+  if (await tapOne(page.locator('.choices button:not(.over *)'))) return true;
   if (await page.getByTestId('action-pass').isVisible()) {
     // Loans and scouting are always there, and would crowd out the rest.
     const open = '.action:not(.refused):not([data-testid=action-scout])';

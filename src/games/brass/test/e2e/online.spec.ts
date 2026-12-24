@@ -41,7 +41,8 @@ test('two friends play a whole online game and see the same result', async ({ br
     }),
   );
   expect(new Set(results).size).toBe(1);
-  expect(results[0]).not.toContain('Ana00');
+  // Tapping at random can end with no points at all, so only the names are certain.
+  for (const name of ['Ana', 'Ben']) expect(results[0]).toContain(name);
 
   await ben.getByTestId('play-again').click();
   await expect(ana.getByTestId('seat-list')).toContainText('Ben');
