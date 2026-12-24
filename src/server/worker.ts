@@ -121,6 +121,8 @@ export class GameRoom extends DurableObject<Env> {
       const saved = await ctx.storage.get<SavedRoom>('room');
       if (!saved) return;
       const game = saved.gameId ?? FIRST_GAME;
+      // A room of a game that has left the site.
+      if (!isGameId(game)) return ctx.storage.deleteAll();
       this.room = new Room(saved.code, game, RULES[game], saved);
     });
   }

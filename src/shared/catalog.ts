@@ -47,13 +47,6 @@ export const GAMES = {
     saveKey: 'tickingpost-save-v1',
     speedKey: 'tickingpost-speed',
   },
-  strandline: {
-    title: 'Strandline',
-    blurb: 'Build a rocky shore at low tide, join its pools, and settle what the sea left behind.',
-    players: '1 to 4 players',
-    saveKey: 'strandline-save-v1',
-    speedKey: 'strandline-speed',
-  },
 } as const satisfies Record<string, GameInfo>;
 
 export type GameId = keyof typeof GAMES;
