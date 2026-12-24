@@ -15,6 +15,6 @@ describe.each([1, 2, 3, 4])('self-play with %i players', (players) => {
   it('bots finish their games with respectable scores', () => {
     const scores = [1, 2].flatMap((seed) => playGame(players, seed, botChooser).state.scores ?? []);
     const average = scores.reduce((n, s) => n + s.total, 0) / scores.length;
-    expect(average).toBeGreaterThan(75);
+    expect(average).toBeGreaterThan(70);
   });
 });

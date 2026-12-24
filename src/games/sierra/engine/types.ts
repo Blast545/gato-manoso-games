@@ -13,11 +13,15 @@ export interface PlayerConfig {
 export interface GameConfig {
   players: PlayerConfig[];
   seed: number;
+  /** Hexagons per piece. Solo games name it since there are two editions; 4 when missing. */
+  pieces?: 2 | 4;
 }
 
 export interface Cell {
   /** null: the campfire everyone starts around, home to no animal. */
   habitat: Habitat | null;
+  /** The animals printed here: the only ones that can live here. */
+  homes: readonly Animal[];
   /** The kind of animal that brings a firefly when it settles here first. */
   den: Animal | null;
   animal: Animal | null;
@@ -31,17 +35,17 @@ export interface Player {
   fireflies: number;
 }
 
-/** A land piece and the animal waiting beside it on the trail. */
+/** A land piece and the animals waiting beside it on the trail. */
 export interface Lot {
   piece: Piece;
-  animal: Animal;
+  animals: Animal[];
   fireflies: number;
 }
 
 /**
- * take: choose land and an animal from the trail
+ * take: choose land and animals from the trail
  * place: lay the land
- * settle: find the animal a home, or let it go
+ * settle: find each animal a home, or let it go
  * end: confirm the turn, or first move an animal
  */
 export type Phase = 'take' | 'place' | 'settle' | 'end' | 'over';
@@ -51,6 +55,7 @@ export interface GameState {
   rng: RngState;
   /** From 1. */
   round: number;
+  rounds: number;
   /** Counts every turn of the game. */
   turn: number;
   phase: Phase;
@@ -61,13 +66,13 @@ export interface GameState {
   players: Player[];
   /** The scoring goal in play for each animal. */
   goals: Goals;
-  /** The trail; the pair that has waited longest is first. */
+  /** The trail; the lot that has waited longest is first. */
   lots: Lot[];
   /** What the player on turn has taken and not yet used. */
   piece: Piece | null;
-  animal: Animal | null;
-  /** An animal let go this turn; it returns to the bag when the turn ends. */
-  released: Animal | null;
+  animals: Animal[];
+  /** Animals let go this turn; they return to the bag when the turn ends. */
+  released: Animal[];
   /** Face-down pieces, the next one last. */
   stack: Piece[];
   bag: Animal[];
@@ -76,12 +81,13 @@ export interface GameState {
 }
 
 export type Action =
-  /** Different lots cost a firefly. */
+  /** Land of one lot and the animals of another; different ones cost a firefly. */
   | { type: 'take'; piece: number; animal: number }
-  /** Lay the first half at q,r and the second beside it, `turn` sixths clockwise from the right. */
+  /** Lay the piece with its first hexagon at q,r, turned clockwise by `turn` sixths. */
   | { type: 'place'; q: number; r: number; turn: number }
-  | { type: 'settle'; at: string }
-  | { type: 'release' }
+  /** The first animal in hand when none is named, as in older games. */
+  | { type: 'settle'; at: string; animal?: Animal }
+  | { type: 'release'; animal?: Animal }
   /** Costs a firefly. */
   | { type: 'move'; from: string; to: string }
   | { type: 'endTurn' };

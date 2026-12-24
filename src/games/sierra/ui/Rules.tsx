@@ -26,14 +26,15 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
         <h2>Your turn</h2>
         <ol>
           <li>
-            <b>Take a pair</b> from the trail: a piece of land and the animal below it.
+            <b>Take land</b> from the trail: four hexes in one piece, and the two animals that come with it.
           </li>
           <li>
             <b>Lay the land</b> so that it touches yours. Any habitat may lie beside any other.
           </li>
           <li>
-            <b>Settle the animal</b> on a free hex where it can live, anywhere on your land. If you can’t or
-            don’t want to, let it go.
+            <b>Settle both animals</b> on free hexes that show their picture, anywhere on your land. A hex
+            with two pictures takes either animal, but only one. If you can’t or don’t want to settle an
+            animal, let it go.
           </li>
         </ol>
         <p>Until you end your turn, you can take everything back.</p>
@@ -52,7 +53,10 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
             </li>
           ))}
         </ul>
-        <p>Each hex is home to one animal.</p>
+        <p>
+          These are the animals you can find printed on each habitat. Each piece has one hex without a picture
+          and one with both.
+        </p>
 
         <h2>
           Fireflies <Firefly />
@@ -60,22 +64,22 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
         <p>You start with one. You get more in two ways:</p>
         <ul>
           <li>
-            After every turn, a firefly joins the pair that has waited longest, if it has none. Take the
-            land of that pair and the firefly is yours.
+            After every turn, a firefly joins the land that has waited longest, if it has none. Take that
+            land and the firefly is yours.
           </li>
           <li>
-            Some hexes have a <b>den</b>, a dashed circle with an animal in it. Settle that animal there from the
-            trail and you gain a firefly.
+            Some pictures have a firefly beside them. That is a <b>den</b>: settle the animal there from the
+            trail and you gain the firefly.
           </li>
         </ul>
         <p>A firefly pays for one of these:</p>
         <ul>
           <li>
-            <b>Mix pairs:</b> take the land of one pair and the animal of another.
+            <b>Mix:</b> take the land from one place on the trail and the animals from another.
           </li>
           <li>
             <b>Move an animal:</b> at the end of your turn, move one of your animals to another free hex
-            where it can live. Once per turn.
+            with its picture. Once per turn.
           </li>
         </ul>
 
@@ -96,8 +100,8 @@ export function Rules({ onClose }: { onClose: () => void }): JSX.Element {
 
         <h2>Playing alone</h2>
         <p>
-          The pair that has waited longest gets its firefly as usual. If it is still there a turn later, it
-          leaves the trail. Try to reach 100 points.
+          The land that has waited longest gets its firefly as usual. If it is still there a turn later, it
+          leaves the trail. Try to reach 95 points.
         </p>
 
         <h2>All goals</h2>

@@ -1,8 +1,9 @@
-// Chooses a move by its points and by what it makes possible later. Taking a
-// pair is judged by the best way to use it, land first and then the animal.
+// Chooses a move by its points and by what it makes possible later. Taking
+// land is judged by the best way to use it, first the piece and then its animals.
 
 import { applyLegal, current, getLegalActions, homesFor, placements, withAnimal, withPiece } from '../engine/actions';
-import { HABITATS, ROUNDS } from '../engine/data';
+import type { Place } from '../engine/actions';
+import { ANIMALS, HABITATS } from '../engine/data';
 import type { Animal, Habitat, Piece } from '../engine/data';
 import { neighbors } from '../engine/hex';
 import { scoreLand } from '../engine/scoring';
@@ -11,12 +12,12 @@ import type { Action, GameState, Land } from '../engine/types';
 
 /** What a firefly is worth while there are turns left to spend it in. */
 const FIREFLY = 1.4;
-/** A free hex that some animal could still use well. */
+/** A free home that some animal could still use well. */
 const ROOM = 0.35;
 /** A side where an area can still grow. */
 const GROWTH = 0.12;
-/** Ways to lay a piece that are also tried with the animal. */
-const WIDTH = 8;
+/** Ways to lay a piece that are also tried with the animals. */
+const WIDTH = 6;
 
 interface Outlook {
   goals: Goals;
@@ -24,21 +25,23 @@ interface Outlook {
   future: number;
 }
 
-const outlook = (s: GameState): Outlook => ({ goals: s.goals, future: 1 - s.round / ROUNDS });
+const outlook = (s: GameState): Outlook => ({ goals: s.goals, future: 1 - s.round / s.rounds });
 
 function worth(land: Land, fireflies: number, { goals, future }: Outlook): number {
   const { total } = scoreLand(land, goals, 0);
   let value = total + fireflies * (0.5 + (FIREFLY - 0.5) * future);
   if (future === 0) return value;
   const open = new Map<Habitat, number>(HABITATS.map((h) => [h, 0]));
-  const room = new Map<Habitat, number>(HABITATS.map((h) => [h, 0]));
+  const room = new Map<Animal, number>(ANIMALS.map((a) => [a, 0]));
   for (const [key, cell] of Object.entries(land)) {
     if (!cell.habitat) continue;
-    if (!cell.animal) room.set(cell.habitat, (room.get(cell.habitat) ?? 0) + (cell.den ? 1.5 : 1));
+    if (!cell.animal) {
+      for (const a of cell.homes) room.set(a, (room.get(a) ?? 0) + (cell.den === a ? 1.5 : 1));
+    }
     const sides = neighbors(key).filter((n) => !land[n]).length;
     open.set(cell.habitat, (open.get(cell.habitat) ?? 0) + sides);
   }
-  // The second free hex of a kind matters less than the first.
+  // The second free home for a kind matters less than the first.
   for (const n of room.values()) value += future * ROOM * Math.sqrt(n) * 2;
   for (const n of open.values()) value += future * GROWTH * Math.min(n, 8);
   return value;
@@ -56,15 +59,24 @@ const best = <T>(items: readonly T[], value: (item: T) => number): { item: T; va
 type Settle = Extract<Action, { type: 'settle' | 'release' }>;
 
 function bestHome(land: Land, animal: Animal, fireflies: number, view: Outlook): { item: Settle; value: number } {
-  const homes: Settle[] = homesFor(land, animal).map((at) => ({ type: 'settle', at }));
-  return best<Settle>([{ type: 'release' }, ...homes], (a) =>
+  const homes: Settle[] = homesFor(land, animal).map((at) => ({ type: 'settle', at, animal }));
+  return best<Settle>([{ type: 'release', animal }, ...homes], (a) =>
     a.type === 'release'
       ? worth(land, fireflies, view)
       : worth(withAnimal(land, animal, a.at), fireflies + (land[a.at]?.den === animal ? 1 : 0), view),
   ) as { item: Settle; value: number };
 }
 
-type Place = ReturnType<typeof placements>[number];
+/** What the land is worth once these animals are settled, one after the other. */
+function settledWorth(land: Land, animals: readonly Animal[], fireflies: number, view: Outlook): number {
+  const [animal, ...rest] = animals;
+  if (!animal) return worth(land, fireflies, view);
+  const { item, value } = bestHome(land, animal, fireflies, view);
+  if (rest.length === 0) return value;
+  if (item.type === 'release') return settledWorth(land, rest, fireflies, view);
+  const den = land[item.at]?.den === animal;
+  return settledWorth(withAnimal(land, animal, item.at), rest, fireflies + (den ? 1 : 0), view);
+}
 
 /** The most promising ways to lay a piece, without looking at the animal. */
 function goodPlaces(land: Land, piece: Piece, options: readonly Place[], view: Outlook): Place[] {
@@ -82,20 +94,19 @@ export function chooseAction(s: GameState): Action {
   let choice: Action | undefined;
   switch (s.phase) {
     case 'take': {
-      const options = placements(land);
-      const places = s.lots.map((lot) =>
-        goodPlaces(land, lot.piece, options, view).map((a) => withPiece(land, lot.piece, a)),
+      const places = s.lots.map(({ piece }) =>
+        goodPlaces(land, piece, placements(land, piece.shape), view).map((a) => withPiece(land, piece, a)),
       );
-      // The same animal waiting twice needs to be looked at only once.
+      // The same animals waiting twice need to be looked at only once.
       const seen = new Map<string, number>();
       choice = best(legal, (a) => {
         if (a.type !== 'take') return -Infinity;
         const [from, other] = [s.lots[a.piece], s.lots[a.animal]];
         if (!from || !other) return -Infinity;
-        const key = `${a.piece} ${other.animal}`;
+        const key = `${a.piece} ${[...other.animals].sort().join()}`;
         let value = seen.get(key);
         if (value === undefined) {
-          value = Math.max(...(places[a.piece] ?? []).map((l) => bestHome(l, other.animal, 0, view).value));
+          value = Math.max(...(places[a.piece] ?? []).map((l) => settledWorth(l, other.animals, 0, view)));
           seen.set(key, value);
         }
         const left = fireflies + from.fireflies - (a.piece === a.animal ? 0 : 1);
@@ -104,15 +115,23 @@ export function chooseAction(s: GameState): Action {
       break;
     }
     case 'place': {
-      const { piece, animal } = s;
-      if (!piece || !animal) break;
-      choice = best(goodPlaces(land, piece, placements(land), view), (a) =>
-        bestHome(withPiece(land, piece, a), animal, fireflies, view).value,
+      const { piece, animals } = s;
+      if (!piece) break;
+      choice = best(goodPlaces(land, piece, placements(land, piece.shape), view), (a) =>
+        settledWorth(withPiece(land, piece, a), animals, fireflies, view),
       )?.item;
       break;
     }
     case 'settle':
-      if (s.animal) choice = bestHome(land, s.animal, fireflies, view).item;
+      // With two in hand, settle first the one that leaves more for the other.
+      choice = best(
+        [...new Set(s.animals)].map((animal) => bestHome(land, animal, fireflies, view).item),
+        (a) => {
+          const after = current(applyLegal(s, a));
+          const rest = s.animals.filter((_, i) => i !== s.animals.indexOf(a.animal ?? 'puma'));
+          return settledWorth(after.land, rest, after.fireflies, view);
+        },
+      )?.item;
       break;
     case 'end':
       choice = best(legal, (a) => {

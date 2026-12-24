@@ -4,6 +4,7 @@ import type { GameRules } from '../../shared/rules';
 import { BOT_NAMES } from './bots/names';
 import { botDecision, botDelay } from './bots/turn';
 import { getLegalActions } from './engine/actions';
+import { upToDate } from './engine/legacy';
 import { MAX_PLAYERS } from './engine/setup';
 import { newTable, play, rewind } from './engine/table';
 import type { Action, GameState, LogEntry } from './engine/types';
@@ -23,12 +24,13 @@ export const rules: GameRules<Sierra> = {
   maxSeats: MAX_PLAYERS,
   botNames: BOT_NAMES,
   newTable,
-  play,
+  // Online rooms may hold a position from before land came in fours.
+  play: (table, action, reason) => play({ ...table, state: upToDate(table.state) }, action, reason),
   rewind,
   toMove: (state) => (state.phase === 'over' ? null : state.chooser),
-  legalActions: getLegalActions,
-  view: getVisibleState,
+  legalActions: (state) => getLegalActions(upToDate(state)),
+  view: (state) => getVisibleState(upToDate(state)),
   step: () => null,
-  decide: botDecision,
+  decide: (state) => botDecision(upToDate(state)),
   botDelay,
 };

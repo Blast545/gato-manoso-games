@@ -9,41 +9,47 @@ numbers, texts and drawings were made for it; do not copy any from published gam
 - **Habitats and animals.** Every animal lives in two habitats and every habitat
   is home to two animals: condor (canyon, peaks), puma (peaks, forest), toucan
   (forest, grassland), capybara (grassland, lagoon), flamingo (lagoon, canyon).
-- **80 land pieces** of two hexes side by side. Each of the ten pairs of
-  different habitats comes six times, two of them with a den. Each habitat comes
-  as a double four times, two of them with a den. Every animal has three dens in
-  each of its habitats.
+- **60 land pieces** of four joined hexes, in four shapes (`SHAPES` in
+  `engine/data.ts`): diamond, wave, arch and star. Pieces are turned, never
+  flipped. Each shape comes in fifteen blends: every pair of habitats two and
+  two, and every habitat twice with two others once.
+- **Printed animals.** An animal can only live on a hex with its picture. On each
+  piece one hex has no picture, one shows both residents of its habitat and two
+  show one of them. Every animal is printed 24 times on each of its habitats.
+  Every other piece has a den, a firefly beside a single picture.
 - **100 animals** in a bag, 20 of each kind.
 - **Goals**: three per animal. One of each is drawn per game, the same for all.
 
 ## Setup
 
-Everyone starts with a campfire surrounded by one hex of each habitat, and one
-firefly. The campfire is land, but no habitat, and no animal lives there. Four
-pairs of a land piece and an animal form the trail. The first player is drawn.
+Everyone starts with a campfire surrounded by one hex of each habitat, each with
+one animal's picture and all five different, and one firefly. The campfire is
+land, but no habitat, and no animal lives there. Four pieces of land with two
+animals each form the trail. The first player is drawn.
 
 ## A turn
 
-1. **Take** a pair from the trail. For a firefly, take the land of one pair and
-   the animal of another; what is left of the two becomes one pair, in the place of
-   the one whose animal was taken. A firefly lies with the land of its pair. One
-   gained by taking a pair cannot pay for that same take.
-2. **Lay** the land on two free cells, at least one of them touching your land.
-3. **Settle** the animal on a free hex of a habitat where it lives, or let it go.
-   A den pays one firefly, to the first animal of its kind that settles there from
-   the trail. Moving an animal onto a den pays nothing and leaves the den in place.
-4. Optionally **move** one of your animals to another free hex where it can live,
+1. **Take** land from the trail with its two animals. For a firefly, take the land
+   from one place and the animals from another; what is left of the two stays
+   together, in the place the animals were taken from. A firefly lies with the
+   land. One gained by taking land cannot pay for that same take.
+2. **Lay** the piece on free cells, at least one of them touching your land.
+3. **Settle** each animal, in either order, on a free hex with its picture, or let
+   it go. A den pays one firefly, to the first animal of its kind that settles
+   there from the trail. Moving an animal onto a den pays nothing and leaves the
+   den in place.
+4. Optionally **move** one of your animals to another free hex with its picture,
    for a firefly, once per turn.
-5. **End the turn.** Up to here everything can be undone. An animal let go returns
-   to the bag, a firefly joins the front pair if it has none, and a new pair
-   joins the back. If all four animals are the same, all four are redrawn.
+5. **End the turn.** Up to here everything can be undone. Animals let go return to
+   the bag, a firefly joins the land at the front if it has none, and new land
+   joins the back. If all the animals on the trail are the same, they are redrawn.
 
-Alone, a front pair that already has a firefly leaves the trail instead, its land
-to the bottom of the stack and its animal to the bag.
+Alone, land at the front that already has a firefly leaves the trail instead, to
+the bottom of the stack, and its animals return to the bag.
 
 ## The end
 
-After 16 turns each:
+After 9 turns each:
 
 - the goal of each animal, as printed in the game (`engine/scoring.ts`);
 - 1 point per hex in your largest connected area of each habitat;
@@ -55,6 +61,13 @@ still tied share the win. "Steps" always count cells, over gaps in the land too.
 
 ## Balance
 
-In games between bots each goal brings 8 to 14 points on average (Reflections
-less, since the bots do not plan for it) and a land about 93 in total.
-`test/selfplay.test.ts` checks that bots stay above 75.
+In games between bots most goals bring 7 to 15 points on average (Round
+dance less, since the bots do not plan for it) and a land about 87 in total.
+`test/selfplay.test.ts` checks that bots stay above 70.
+
+## Games from before
+
+Until version 1.8 land came in pairs of hexes with one animal each, animals lived
+anywhere in their habitats, and a game took 16 turns. `engine/legacy.ts` keeps
+such games playable, saved on a device or in an online room;
+`test/old-game.json` is one of them.

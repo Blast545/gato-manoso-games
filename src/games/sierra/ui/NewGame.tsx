@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import type { StartProps } from '../../../shared/ui/gameUi';
 import { OnlineStart } from '../../../shared/ui/online/OnlineStart';
-import type { PlayerConfig } from '../engine/types';
+import type { GameConfig, PlayerConfig } from '../engine/types';
 import { BOT_NAMES } from '../bots/names';
 import { SeatsPreview, StartFrame } from './StartFrame';
 
@@ -29,7 +29,8 @@ export function NewGame({
       { name: name.trim() || 'You', controller: 'human' },
       ...BOT_NAMES.slice(0, bots).map((bot) => ({ name: bot, controller: 'bot' as const })),
     ];
-    onStart({ players, seed });
+    const config: GameConfig = { players, seed, pieces: 4 };
+    onStart(config);
   };
 
   const kind = (

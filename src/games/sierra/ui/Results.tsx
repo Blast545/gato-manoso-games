@@ -9,10 +9,10 @@ import { nameOf } from './Players';
 
 /** What a land alone is worth, from the scores the bots reach. */
 const RANKS: readonly [number, string][] = [
-  [115, 'Spirit of the sierra'],
-  [100, 'Naturalist'],
-  [85, 'Ranger'],
-  [65, 'Hiker'],
+  [110, 'Spirit of the sierra'],
+  [95, 'Naturalist'],
+  [80, 'Ranger'],
+  [60, 'Hiker'],
   [0, 'Day tripper'],
 ];
 

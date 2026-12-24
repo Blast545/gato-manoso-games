@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import { Dialog } from '../../../shared/ui/Dialog';
 import type { TableProps } from '../../../shared/ui/gameUi';
-import { gain, getLegalActions, shoreline } from '../engine/actions';
-import { ROUNDS } from '../engine/data';
+import { cellsOf, gain, getLegalActions, shoreline } from '../engine/actions';
+import type { Place } from '../engine/actions';
+import type { Animal, Shape } from '../engine/data';
 import { scoreLand } from '../engine/scoring';
 import type { Action, GameState, Land } from '../engine/types';
 import type { Sierra } from '../rules';
@@ -14,8 +15,8 @@ import { Defs, Firefly } from './art/Hexes';
 import { Board } from './Board';
 import type { Ghost } from './Board';
 import { Goals } from './Goals';
-import { anchors, cellsOf, swapped, turned, waysAt } from './laying';
-import type { Placement } from './laying';
+import { moved, shifted, turned, waysAt } from './laying';
+import type { Way } from './laying';
 import { Log, LogLine } from './Log';
 import { ANIMAL_NAME, signed } from './looks';
 import { PlayersBar, nameOf } from './Players';
@@ -29,8 +30,10 @@ const NO_LAND: Land = {};
 /** What the player is in the middle of. Forgotten with every move. */
 interface Draft {
   /** The piece in hand hangs on this cell, this way. */
-  laying?: { cell: string; way: Placement };
-  /** Taking land and an animal from different pairs. */
+  laying?: { cell: string; way: Way };
+  /** The animal in hand to settle first. */
+  settling?: Animal;
+  /** Taking land and animals from different places. */
   mix?: { land: number | null; animal: number | null };
   /** Moving an animal: null until one is picked. */
   moving?: string | null;
@@ -67,41 +70,54 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
 
   const land = state.players[viewed]?.land ?? NO_LAND;
   const mine = viewed === human;
-  const places = useMemo(() => legal.filter((a): a is Placement => a.type === 'place'), [legal]);
+  const places = useMemo(() => legal.filter((a): a is Place => a.type === 'place'), [legal]);
+  const animal = state.animals.find((a) => a === draft.settling) ?? state.animals[0];
   const gains = useMemo(() => {
     const all = new Map<string, string>();
     for (const a of legal) {
-      if (a.type === 'settle') all.set(a.at, signed(gain(state, a)));
+      if (a.type === 'settle' && a.animal === animal) all.set(a.at, signed(gain(state, a)));
       if (a.type === 'move' && a.from === draft.moving) all.set(a.to, signed(gain(state, a)));
     }
     return all;
-  }, [legal, state, draft.moving]);
+  }, [legal, state, animal, draft.moving]);
 
   const targets = useMemo((): ReadonlyMap<string, string> => {
     if (!mine || !myMove) return NOTHING;
-    if (state.phase === 'place') return new Map(anchors(places, shoreline(land)).map((k) => [k, '']));
+    if (state.phase === 'place') {
+      const reached = new Set(state.piece && places.flatMap((a) => cellsOf(shapeOf(state), a)));
+      return new Map(shoreline(land).flatMap((k) => (reached.has(k) ? [[k, '']] : [])));
+    }
     if (state.phase === 'settle' || draft.moving) return gains;
     if (draft.moving === null) return new Map(legal.flatMap((a) => (a.type === 'move' ? [[a.from, '']] : [])));
     return NOTHING;
-  }, [mine, myMove, state.phase, places, land, draft.moving, gains, legal]);
+  }, [mine, myMove, state, places, land, draft.moving, gains, legal]);
 
   const { laying, mix, moving } = draft;
   const ghost: Ghost | null =
-    laying && state.piece && mine ? { cells: cellsOf(laying.way), halves: state.piece } : null;
+    laying && state.piece && mine ? { cells: cellsOf(state.piece.shape, laying.way.place), tiles: state.piece.tiles } : null;
+
+  const ways = laying ? waysAt(places, shapeOf(state), laying.cell) : [];
+  const hang = (cell: string, way: Way): void => setDraft({ laying: { cell, way } });
 
   const tapCell = (key: string): void => {
     if (state.phase === 'place') {
       if (laying && ghost?.cells.includes(key)) {
-        setDraft({ laying: { ...laying, way: turned(places, laying.cell, laying.way) } });
+        hang(laying.cell, turned(ways, laying.way));
+        return;
+      }
+      const there = waysAt(places, shapeOf(state), key);
+      const same = laying && moved(there, laying.way);
+      if (same) {
+        hang(key, same);
         return;
       }
       // Start with the way that is worth the most.
-      const [best] = waysAt(places, key)
-        .map((way) => ({ way, value: gain(state, way) }))
+      const [best] = there
+        .map((way) => ({ way, value: gain(state, way.place) }))
         .sort((a, b) => b.value - a.value);
-      if (best) setDraft({ laying: { cell: key, way: best.way } });
+      if (best) hang(key, best.way);
     } else if (state.phase === 'settle') {
-      act({ type: 'settle', at: key });
+      if (animal) act({ type: 'settle', at: key, animal });
     } else if (moving === null) {
       setDraft({ moving: key });
     } else if (moving) {
@@ -157,44 +173,42 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
     switch (state.phase) {
       case 'take':
         return mix ? (
-          <Prompt title="Choose any land and any animal" detail="Mixing two pairs costs a firefly.">
+          <Prompt title="Choose any land and any animals" detail="Mixing costs a firefly.">
             {cancel}
           </Prompt>
         ) : (
-          <Prompt title="Take a pair" detail="You get the land and the animal below it.">
+          <Prompt title="Take some land" detail="Its animals come along.">
             <button
               disabled={!legal.some((a) => a.type === 'take' && a.piece !== a.animal)}
               onClick={() => setDraft({ mix: { land: null, animal: null } })}
               data-testid="mix"
             >
-              Mix pairs <Cost />
+              Mix <Cost />
             </button>
           </Prompt>
         );
       case 'place':
         return (
           <Prompt
-            title={laying ? layingTitle(gain(state, laying.way)) : 'Choose where to lay your land'}
-            detail={laying ? 'Tap the land to turn it, or another place to move it.' : 'It must touch the land you have.'}
-            held={<Held piece={state.piece} animal={state.animal} />}
+            title={laying ? layingTitle(gain(state, laying.way.place)) : 'Lay your land'}
+            detail={laying ? 'Tap the land to turn it, or another place to move it.' : 'Tap a place beside it.'}
+            held={<Held piece={laying ? null : state.piece} animals={state.animals} />}
           >
             {laying ? (
               <>
                 <button
-                  onClick={() => setDraft({ laying: { ...laying, way: turned(places, laying.cell, laying.way) } })}
+                  onClick={() => hang(laying.cell, turned(ways, laying.way))}
                   data-testid="turn"
                 >
                   Turn
                 </button>
                 <button
-                  // A double without a den looks the same either way.
-                  disabled={JSON.stringify(state.piece?.[0]) === JSON.stringify(state.piece?.[1])}
-                  onClick={() => setDraft({ laying: { ...laying, way: swapped(laying.way) } })}
-                  data-testid="swap"
+                  onClick={() => hang(laying.cell, shifted(ways, laying.way))}
+                  data-testid="shift"
                 >
-                  Swap
+                  Shift
                 </button>
-                <button className="primary" onClick={() => act(laying.way)} data-testid="lay">
+                <button className="primary" onClick={() => act(laying.way.place)} data-testid="lay">
                   Lay it here
                 </button>
               </>
@@ -204,17 +218,24 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
           </Prompt>
         );
       case 'settle': {
-        const name = ANIMAL_NAME[state.animal ?? 'puma'].toLowerCase();
+        const name = ANIMAL_NAME[animal ?? 'puma'].toLowerCase();
         return (
           <Prompt
             title={gains.size > 0 ? `Find the ${name} a home` : `No room for the ${name}`}
-            detail={gains.size > 0 ? 'The numbers are the points you gain.' : 'It has to go back.'}
-            held={<Held piece={null} animal={state.animal} />}
+            detail={gains.size > 0 ? 'The numbers are the points you gain.' : 'Its picture must be on a free hex.'}
+            held={
+              <Held
+                piece={null}
+                animals={state.animals}
+                chosen={animal}
+                onChoose={(settling) => setDraft({ settling })}
+              />
+            }
           >
             {undo}
             <button
               className={gains.size > 0 ? '' : 'primary'}
-              onClick={() => act({ type: 'release' })}
+              onClick={() => animal && act({ type: 'release', animal })}
               data-testid="release"
             >
               Let it go
@@ -261,7 +282,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         <div className="rounds">
           <strong>
             {over ? 'The end' : `Round ${state.round}`}
-            {!over && <span> of {ROUNDS}</span>}
+            {!over && <span> of {state.rounds}</span>}
           </strong>
         </div>
         <button className="ghost" onClick={onShowRules}>
@@ -291,6 +312,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         {wide || tab === 'land' ? (
           <>
             <Board
+              key={viewed}
               land={land}
               targets={targets}
               ghost={ghost}
@@ -416,6 +438,8 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
     </div>
   );
 }
+
+const shapeOf = (state: GameState): Shape => state.piece?.shape ?? 'diamond';
 
 const layingTitle = (points: number): string =>
   points === 0 ? 'No points here yet' : `${signed(points)} ${points === 1 ? 'point' : 'points'} here`;

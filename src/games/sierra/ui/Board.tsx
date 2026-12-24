@@ -1,9 +1,9 @@
 // A player's land. Draws what it is given and reports taps; which cells can be
 // tapped is decided elsewhere.
 
-import { useState } from 'react';
-import type { JSX } from 'react';
-import type { Animal, Habitat, Half } from '../engine/data';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { JSX, RefObject } from 'react';
+import type { Animal, Habitat, Tile } from '../engine/data';
 import { hexOf, neighbors } from '../engine/hex';
 import type { Land } from '../engine/types';
 import { ANIMAL_NAME, HABITAT_NAME } from './looks';
@@ -11,6 +11,8 @@ import { HEX, HabitatHex } from './art/Hexes';
 
 const WIDTH = 86.6;
 const HEIGHT = 75;
+/** Hexagons are drawn at least this large on phones, 40 pixels across. */
+const READABLE = 40 / WIDTH;
 
 const spot = (key: string): { x: number; y: number } => {
   const { q, r } = hexOf(key);
@@ -41,41 +43,87 @@ export function viewOf(land: Land, rings: 0 | 1, least: number, also: readonly s
   return { x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height };
 }
 
-function describe(habitat: Habitat | null, animal: Animal | null, den: Animal | null): string {
+function describe({ habitat, homes, den, animal = null }: Hexagon): string {
   if (!habitat) return 'Campfire';
   const name = HABITAT_NAME[habitat];
   if (animal) return `${name}, ${ANIMAL_NAME[animal]}`;
-  return den ? `${name}, den for a ${ANIMAL_NAME[den]}` : name;
+  if (den) return `${name}, den for a ${ANIMAL_NAME[den]}`;
+  return homes.length > 0 ? `${name}, home for a ${homes.map((a) => ANIMAL_NAME[a]).join(' or a ')}` : name;
 }
 
-/** A den: whoever is drawn here brings a firefly. */
-export function Den({ animal }: { animal: Animal }): JSX.Element {
+/** The animals printed on a hex. A firefly marks a den. */
+function Homes({ homes, den }: { homes: readonly Animal[]; den: Animal | null }): JSX.Element {
   return (
-    <g>
-      <circle r={24} fill="#fffdf0" opacity={0.5} />
-      <use href={`#sierra-${animal}`} transform="scale(.56)" opacity={0.5} />
-      <circle r={24} fill="none" stroke="#fffdf0" strokeWidth={3.5} strokeDasharray="7 5.6" />
-      <use href="#sierra-firefly" transform="translate(21 -19) scale(1.05)" />
-    </g>
+    <>
+      {homes.map((animal, i) => {
+        const x = (i - (homes.length - 1) / 2) * 41;
+        const radius = homes.length > 1 ? 20.5 : 26;
+        return (
+          <g key={animal} transform={`translate(${x} 0)`}>
+            <use href={`#sierra-${animal}`} transform={`scale(${(radius - 2) / 32})`} />
+            <circle r={radius} fill="none" stroke="#fffdf0" strokeWidth={3} strokeDasharray="6 4.5" />
+            {den === animal && <use href="#sierra-firefly" transform="translate(18 -20) scale(1.15)" />}
+          </g>
+        );
+      })}
+    </>
   );
 }
 
-export function LandHex({
-  habitat,
-  den,
-  animal = null,
-}: Half & { animal?: Animal | null } | { habitat: null; den: null; animal?: null }): JSX.Element {
+interface Hexagon {
+  habitat: Habitat | null;
+  homes: readonly Animal[];
+  den: Animal | null;
+  animal?: Animal | null;
+}
+
+export function LandHex({ habitat, homes, den, animal = null }: Hexagon): JSX.Element {
   return (
     <>
       <HabitatHex habitat={habitat} />
-      {animal ? <use href={`#sierra-${animal}`} /> : den && <Den animal={den} />}
+      {animal ? (
+        <g transform="scale(1.12)">
+          <circle r={35} fill="#fffdf0" />
+          <use href={`#sierra-${animal}`} />
+        </g>
+      ) : (
+        <Homes homes={homes} den={den} />
+      )}
     </>
   );
 }
 
 export interface Ghost {
-  cells: [string, string];
-  halves: [Half, Half];
+  cells: readonly string[];
+  tiles: readonly Tile[];
+}
+
+function useSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+/** Scroll no further than needed to show these cells, or the nearest if they are far apart. */
+function show(el: HTMLElement, cells: readonly string[], view: View, scale: number): void {
+  const at = cells.map(spot).map(({ x, y }) => ({ x: (x - view.x) * scale, y: (y - view.y) * scale }));
+  const margin = 56 * scale;
+  const spread = (values: number[]): number => Math.max(...values) - Math.min(...values) + 2 * margin;
+  const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+  const middle = { x: el.scrollLeft + el.clientWidth / 2, y: el.scrollTop + el.clientHeight / 2 };
+  const away = (p: { x: number; y: number }): number => Math.hypot(p.x - middle.x, p.y - middle.y);
+  const all = spread(xs) <= el.clientWidth && spread(ys) <= el.clientHeight;
+  const shown = all ? at : [...at].sort((a, b) => away(a) - away(b)).slice(0, 1);
+  for (const { x, y } of shown) {
+    el.scrollLeft = Math.min(x - margin, Math.max(el.scrollLeft, x + margin - el.clientWidth));
+    el.scrollTop = Math.min(y - margin, Math.max(el.scrollTop, y + margin - el.clientHeight));
+  }
 }
 
 export function Board({
@@ -97,9 +145,36 @@ export function Board({
   zoomable: boolean;
   onTap: (key: string) => void;
 }): JSX.Element {
-  const [near, setNear] = useState(false);
-  const zoom = zoomable && near;
+  const [whole, setWhole] = useState(false);
   const view = viewOf(land, 1, 5, ghost?.cells);
+  const box = useRef<HTMLDivElement>(null);
+  const size = useSize(box);
+  const fitting = Math.min(size.width / view.width, size.height / view.height);
+  const crowded = zoomable && size.width > 0 && fitting < READABLE;
+  const scale = crowded && !whole ? READABLE : null;
+
+  // Scroll so that the land stays put when the picture grows around it, and
+  // start in its middle.
+  const looking = useRef('');
+  const before = useRef<{ view: View; scale: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const last = before.current;
+    before.current = scale === null ? null : { view, scale };
+    if (!el || scale === null) return;
+    if (last) {
+      el.scrollLeft += (last.view.x - view.x) * scale;
+      el.scrollTop += (last.view.y - view.y) * scale;
+    } else {
+      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+    }
+    // Bring what the player now has to look at into view, once.
+    const focus = ghost?.cells ?? [...targets.keys()].filter((k) => land[k]);
+    if (looking.current !== focus.join()) show(el, focus, view, scale);
+    looking.current = focus.join();
+  });
+
   const tap = (key: string): Record<string, unknown> =>
     targets.has(key)
       ? {
@@ -118,14 +193,14 @@ export function Board({
 
   return (
     <div className="board-wrap">
-      <div className="board" data-testid="board">
+      <div className="board" data-testid="board" ref={box}>
         <svg
           viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-          style={zoom ? { width: view.width * 0.95, height: view.height * 0.95, flex: 'none' } : undefined}
+          style={scale ? { width: view.width * scale, height: view.height * scale, flex: 'none' } : undefined}
         >
           {Object.entries(land).map(([key, cell]) => {
             const target = targets.get(key);
-            const text = describe(cell.habitat, cell.animal, cell.den);
+            const text = describe(cell);
             return (
               <g
                 key={key}
@@ -135,15 +210,11 @@ export function Board({
                 {...tap(key)}
               >
                 <g className={recent.has(key) ? 'fresh' : undefined}>
-                  {cell.habitat ? (
-                    <LandHex habitat={cell.habitat} den={cell.den} animal={cell.animal} />
-                  ) : (
-                    <HabitatHex habitat={null} />
-                  )}
+                  <LandHex {...cell} />
                 </g>
                 <path d={HEX} className={selected === key ? 'rim chosen' : 'rim'} />
                 {target !== undefined && target !== '' && (
-                  <g className="hint" transform={cell.den ? 'translate(0 30)' : undefined}>
+                  <g className="hint" transform="translate(0 31)">
                     <rect x={-24} y={-17} width={48} height={34} rx={17} />
                     <text y={8}>{target}</text>
                   </g>
@@ -158,19 +229,19 @@ export function Board({
             </g>
           ))}
           {ghost?.cells.map((key, i) => {
-            const half = ghost.halves[i as 0 | 1];
-            return (
+            const tile = ghost.tiles[i];
+            return tile && (
               <g key={i} transform={at(key)} className="ghost" onClick={() => onTap(key)} data-testid={`ghost-${i}`}>
-                <LandHex {...half} />
+                <LandHex {...tile} />
                 <path d={HEX} className="rim" />
               </g>
             );
           })}
         </svg>
       </div>
-      {zoomable && (
-        <button className="zoom" onClick={() => setNear(!near)} data-testid="zoom">
-          {near ? 'See it all' : 'Closer'}
+      {crowded && (
+        <button className="zoom" onClick={() => setWhole(!whole)} data-testid="zoom">
+          {whole ? 'Closer' : 'See it all'}
         </button>
       )}
     </div>
@@ -184,7 +255,7 @@ export function MiniLand({ land, className = 'mini' }: { land: Land; className?:
     <svg className={className} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} aria-hidden="true">
       {Object.entries(land).map(([key, cell]) => (
         <g key={key} transform={at(key)}>
-          {cell.habitat ? <LandHex habitat={cell.habitat} den={null} animal={cell.animal} /> : <HabitatHex habitat={null} />}
+          <LandHex habitat={cell.habitat} homes={[]} den={null} animal={cell.animal} />
           <path d={HEX} className="rim" />
         </g>
       ))}

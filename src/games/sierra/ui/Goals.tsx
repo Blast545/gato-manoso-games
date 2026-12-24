@@ -14,7 +14,7 @@ const exampleLand = (goal: Goal): Land =>
   Object.fromEntries(
     Object.entries(goal.example.cells).map(([key, text]) => {
       const [habitat, animal] = text.split(' ');
-      return [key, { habitat: habitat as Habitat, den: null, animal: (animal as Animal | undefined) ?? null }];
+      return [key, { habitat: habitat as Habitat, homes: [], den: null, animal: (animal as Animal | undefined) ?? null }];
     }),
   );
 
