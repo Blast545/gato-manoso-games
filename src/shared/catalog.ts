@@ -19,6 +19,13 @@ export const GAMES = {
     saveKey: 'swu-save-v1',
     speedKey: 'swu-speed',
   },
+  brass: {
+    title: 'Brass: Birmingham',
+    blurb: 'Build mills, dig canals and lay railways to outgrow your rivals.',
+    players: '2 to 4 players',
+    saveKey: 'brass-save-v1',
+    speedKey: 'brass-speed',
+  },
 } as const satisfies Record<string, GameInfo>;
 
 export type GameId = keyof typeof GAMES;

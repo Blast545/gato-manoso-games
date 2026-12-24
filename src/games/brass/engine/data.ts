@@ -1,5 +1,5 @@
 // All fixed facts of the game: industries and their tiles, the cards, the
-// merchants, the two markets and the income track. See docs/RULES.md.
+// merchants, the two markets and the income track. See docs/brass/ASSUMPTIONS.md.
 
 export type Industry = 'cotton' | 'goods' | 'pottery' | 'coal' | 'iron' | 'brewery';
 export type Era = 'canal' | 'rail';

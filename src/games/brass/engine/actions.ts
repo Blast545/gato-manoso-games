@@ -1,6 +1,6 @@
 // The rules. `getLegalActions` is the only authority on what may be done, and
 // `applyAction` the only way a position changes; it never touches its input.
-// [A#] refers to docs/ASSUMPTIONS.md.
+// docs/brass/ASSUMPTIONS.md has the rulings.
 
 import {
   BREWERY_BEER,
@@ -77,6 +77,9 @@ export function cloneState(s: GameState): GameState {
 
 const player = (s: GameState, i: number): Player => must(s.players[i], 'player');
 
+const without = (tiles: GameState['tiles'], id: string): GameState['tiles'] =>
+  Object.fromEntries(Object.entries(tiles).filter(([other]) => other !== id));
+
 // ------------------------------------------------------------------ legality
 
 export interface BuildOption {
@@ -119,8 +122,7 @@ export function buildOptions(s: GameState, p: number): BuildOption[] {
 
       for (const x of [...targets, ...replace]) {
         // A replaced mine's own coal is gone before the new tile is paid for.
-        const { [x.id]: _old, ...others } = s.tiles;
-        const board = s.tiles[x.id] ? { ...s, tiles: others } : s;
+        const board = s.tiles[x.id] ? { ...s, tiles: without(s.tiles, x.id) } : s;
         const coal = coalCost(board, [place], spec.coal);
         if (coal === null) continue;
         const cost = spec.cost + coal + ironCost(board, spec.iron);
@@ -615,8 +617,7 @@ export function applyLegal(before: GameState, action: Action): GameState {
       const tile = must(s.tiles[action.space], 'tile');
       const worth = Math.floor(tileSpec(tile.industry, tile.level).cost / 2);
       me.money += worth;
-      const { [action.space]: _gone, ...rest } = s.tiles;
-      s.tiles = rest;
+      s.tiles = without(s.tiles, action.space);
       const where = PLACE_NAMES[spaceOf(action.space).place];
       say(s, s.chooser, `gave up the ${name(tile)} in ${where} for £${worth}`);
       settleIncome(s);

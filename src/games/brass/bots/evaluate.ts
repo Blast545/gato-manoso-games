@@ -51,27 +51,28 @@ export interface Weights {
   rival: number;
 }
 
+/** Found by letting bots with slightly different weights play each other. */
 export const WEIGHTS: Weights = {
-  money: 0.3,
-  moneyFade: 5,
-  purse: 30,
-  income: 0.8,
-  sellReady: 0.85,
-  sellNoBeer: 0.5,
-  sellNoRoute: 0.25,
-  patience: 3,
-  coalJoined: 0.75,
-  coalAlone: 0.35,
-  iron: 0.85,
-  beer: 0.85,
-  beerGlut: 0.6,
-  beerGlutRail: 0.8,
-  linkHope: 0.5,
-  linkEmpty: 0.25,
-  progress: 0.8,
-  card: 0.4,
-  wild: 1.5,
-  rival: 0.2,
+  money: 0.23,
+  moneyFade: 6.56,
+  purse: 22,
+  income: 0.35,
+  sellReady: 0.42,
+  sellNoBeer: 0.28,
+  sellNoRoute: 0.11,
+  patience: 2.2,
+  coalJoined: 0.52,
+  coalAlone: 0.18,
+  iron: 0.79,
+  beer: 0.67,
+  beerGlut: 0.4,
+  beerGlutRail: 0.66,
+  linkHope: 0.56,
+  linkEmpty: 0.21,
+  progress: 1.0,
+  card: 0.3,
+  wild: 2.44,
+  rival: 0.13,
 };
 
 /** Rounds still to be played after the current one, in this era and in all. */
