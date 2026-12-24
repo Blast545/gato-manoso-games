@@ -1,6 +1,7 @@
 {
   // Hosting for the app and its online games: see docs/ONLINE.md.
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Serves every game. A new name would mean a new address, without the rooms.
   "name": "smallworld-underground",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-12-01",

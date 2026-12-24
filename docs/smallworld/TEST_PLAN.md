@@ -1,8 +1,9 @@
 # Test Plan
 
 Rule-level invariants and scenarios asserted by the automated suite.
-Unit tests live in `src/test/rules/` (one file per cluster below); the
-self-play harness is `src/test/selfplay.ts`; E2E in `src/test/e2e/`.
+Paths are relative to `src/games/smallworld/`.
+Unit tests live in `test/rules/` (one file per cluster below); the
+self-play harness is `test/selfplay.ts`; E2E in `test/e2e/`.
 
 ## Cluster: setup (`setup.test.ts`)
 - For each player count 2–5: correct map chosen; turn track length 10/10/9/8;
@@ -197,13 +198,14 @@ One scenario per power:
 - Dice, discoveries and passing the move clear the trail; "previous phase" leads
   to the last position of the phase before.
 
-## Online rooms (`room.test.ts`)
+## Online rooms (`src/shared/test/room.test.ts`)
 - Whole games of 2 to 5 players with random moves chosen from what each device
   was sent; legal moves there equal the real ones, and the room survives being
   stored and restored throughout.
 - No device receives the seed, the dice, hidden stacks, other players' coins or
   seat secrets.
 - Only the player to move may move or take back; forged moves are refused.
+- Rooms stored before there were several games still open.
 - Lobby rights, seat limits, bots standing in, and returning to a seat.
 
 ## Online E2E (`e2e/online.spec.ts`, against `wrangler dev`)
@@ -227,6 +229,12 @@ One scenario per power:
   can be left from the menu and resumed.
 - Going back: each step of a turn returns to the one before, single moves undo,
   and a reload keeps the shortened game. A random seat starts a valid game.
+
+## Main page E2E (`src/home/test/e2e/home.spec.ts`)
+- Fits a phone; leads into a game and back; offers to continue a saved game and
+  to return to an online one; an unknown address leads here.
+- A code alone opens the right game, and an unknown code says so.
+- After one visit, every page works offline.
 
 ## UI functions (`ui.test.ts`)
 - Every map, both orientations: adjacent regions share a drawn border,

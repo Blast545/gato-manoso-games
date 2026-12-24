@@ -1,0 +1,18 @@
+@import '../ui/fonts/skranji.css';
+
+/* The cast stands right of the middle: shift the drawing so none are cut off. */
+.poster-art > .cavern {
+  left: -24%;
+  width: 124%;
+}
+.smallworld-title {
+  font-family: 'Skranji', 'Trebuchet MS', sans-serif;
+  color: #ffe08a;
+  -webkit-text-stroke: 0.16em #24121a;
+  paint-order: stroke fill;
+}
+.smallworld-title span {
+  display: block;
+  font-size: 0.72em;
+  color: #fbf1de;
+}

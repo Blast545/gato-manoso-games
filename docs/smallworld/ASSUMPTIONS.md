@@ -353,4 +353,4 @@ machine-readable, with the ruling adopted. Referenced from `RULES.md` as `[A#]`.
   move before it, since going back would allow a second try with knowledge the
   player should not have. Choosing a race can be taken back although it turns
   up the next race card: a mis-tap there would cost the whole turn, and the
-  market is replayed identically (`src/engine/undo.ts`).
+  market is replayed identically (`src/games/smallworld/engine/undo.ts`).

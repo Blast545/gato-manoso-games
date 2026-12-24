@@ -1,8 +1,8 @@
 # Small World Underground — Implementation Rules Specification
 
-This is the implementation-ready restatement of the rules from `docs/rulebook.txt`.
+This is the implementation-ready restatement of the rules from `docs/smallworld/rulebook.txt`.
 Every ruling that goes beyond the literal manual text is cross-referenced in
-`docs/ASSUMPTIONS.md` as `[A#]`.
+`docs/smallworld/ASSUMPTIONS.md` as `[A#]`.
 
 ## 1. Components and supply limits
 
