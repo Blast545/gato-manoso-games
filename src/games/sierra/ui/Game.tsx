@@ -1,0 +1,467 @@
+// The game screen: the land, the goals, the trail and what to do next. What
+// can be done comes from the engine alone.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { JSX, ReactNode } from 'react';
+import { Dialog } from '../../../shared/ui/Dialog';
+import type { TableProps } from '../../../shared/ui/gameUi';
+import { gain, getLegalActions, shoreline } from '../engine/actions';
+import { ROUNDS } from '../engine/data';
+import { scoreLand } from '../engine/scoring';
+import type { Action, GameState, Land } from '../engine/types';
+import type { Sierra } from '../rules';
+import { Defs, Firefly } from './art/Hexes';
+import { Board } from './Board';
+import type { Ghost } from './Board';
+import { Goals } from './Goals';
+import { anchors, cellsOf, swapped, turned, waysAt } from './laying';
+import type { Placement } from './laying';
+import { Log, LogLine } from './Log';
+import { ANIMAL_NAME, signed } from './looks';
+import { PlayersBar, nameOf } from './Players';
+import { Results } from './Results';
+import { Held, Trail } from './Trail';
+import { useWide } from './useWide';
+
+const NOTHING: ReadonlyMap<string, string> = new Map();
+const NO_LAND: Land = {};
+
+/** What the player is in the middle of. Forgotten with every move. */
+interface Draft {
+  /** The piece in hand hangs on this cell, this way. */
+  laying?: { cell: string; way: Placement };
+  /** Taking land and an animal from different pairs. */
+  mix?: { land: number | null; animal: number | null };
+  /** Moving an animal: null until one is picked. */
+  moving?: string | null;
+}
+
+export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<Sierra>): JSX.Element {
+  const state = store.state as GameState;
+  const human = store.humanSeat;
+  const over = state.phase === 'over';
+  const myMove = state.chooser === human && !over;
+  const wide = useWide();
+  const home = Math.max(0, human);
+  const [viewed, setViewed] = useState(home);
+  const [tab, setTab] = useState<'land' | 'goals' | 'log'>('land');
+  const [menu, setMenu] = useState(false);
+  const [draft, setDraft] = useState<Draft>({});
+  const legal = useMemo(() => (myMove ? getLegalActions(state) : []), [state, myMove]);
+  const scores = useMemo(
+    () => state.players.map((p) => scoreLand(p.land, state.goals, p.fireflies)),
+    [state],
+  );
+  const recent = useRecent(state, viewed);
+
+  // Whoever has to act needs to see their own land.
+  const acting = myMove && state.phase !== 'take';
+  useEffect(() => {
+    if (acting) setViewed(home);
+  }, [acting, home]);
+
+  const act = (action: Action): void => {
+    setDraft({});
+    store.dispatch(action);
+  };
+
+  const land = state.players[viewed]?.land ?? NO_LAND;
+  const mine = viewed === human;
+  const places = useMemo(() => legal.filter((a): a is Placement => a.type === 'place'), [legal]);
+  const gains = useMemo(() => {
+    const all = new Map<string, string>();
+    for (const a of legal) {
+      if (a.type === 'settle') all.set(a.at, signed(gain(state, a)));
+      if (a.type === 'move' && a.from === draft.moving) all.set(a.to, signed(gain(state, a)));
+    }
+    return all;
+  }, [legal, state, draft.moving]);
+
+  const targets = useMemo((): ReadonlyMap<string, string> => {
+    if (!mine || !myMove) return NOTHING;
+    if (state.phase === 'place') return new Map(anchors(places, shoreline(land)).map((k) => [k, '']));
+    if (state.phase === 'settle' || draft.moving) return gains;
+    if (draft.moving === null) return new Map(legal.flatMap((a) => (a.type === 'move' ? [[a.from, '']] : [])));
+    return NOTHING;
+  }, [mine, myMove, state.phase, places, land, draft.moving, gains, legal]);
+
+  const { laying, mix, moving } = draft;
+  const ghost: Ghost | null =
+    laying && state.piece && mine ? { cells: cellsOf(laying.way), halves: state.piece } : null;
+
+  const tapCell = (key: string): void => {
+    if (state.phase === 'place') {
+      if (laying && ghost?.cells.includes(key)) {
+        setDraft({ laying: { ...laying, way: turned(places, laying.cell, laying.way) } });
+        return;
+      }
+      // Start with the way that is worth the most.
+      const [best] = waysAt(places, key)
+        .map((way) => ({ way, value: gain(state, way) }))
+        .sort((a, b) => b.value - a.value);
+      if (best) setDraft({ laying: { cell: key, way: best.way } });
+    } else if (state.phase === 'settle') {
+      act({ type: 'settle', at: key });
+    } else if (moving === null) {
+      setDraft({ moving: key });
+    } else if (moving) {
+      act({ type: 'move', from: moving, to: key });
+    }
+  };
+
+  const pickMix = (part: Partial<NonNullable<Draft['mix']>>): void => {
+    const next = { land: null, animal: null, ...mix, ...part };
+    if (next.land !== null && next.animal !== null) {
+      act({ type: 'take', piece: next.land, animal: next.animal });
+    } else setDraft({ mix: next });
+  };
+
+  const seat = online?.seats[state.chooser];
+  const stalled = !over && seat !== undefined && !seat.online && !seat.standIn;
+  const waitingFor = nameOf(state, state.chooser);
+  const lastLine = store.uiLog.at(-1);
+
+  const undo = myMove && store.trail.states.length > 0 && (
+    <button
+      onClick={() => {
+        setDraft({});
+        store.goBack(store.trail.states.length - 1);
+      }}
+      data-testid="undo"
+    >
+      Undo
+    </button>
+  );
+  const cancel = (
+    <button onClick={() => setDraft({})} data-testid="cancel">
+      Cancel
+    </button>
+  );
+
+  const prompt = ((): JSX.Element => {
+    if (!myMove) {
+      return (
+        <Prompt
+          testId="waiting"
+          title={`${waitingFor} ${stalled ? 'is away' : 'is playing…'}`}
+          detail={lastLine && <LogLine entry={lastLine} state={state} />}
+        >
+          {stalled && human >= 0 && (
+            <button data-testid="stand-in" onClick={() => online?.standIn(state.chooser)}>
+              Let a bot play until {waitingFor} is back
+            </button>
+          )}
+        </Prompt>
+      );
+    }
+    switch (state.phase) {
+      case 'take':
+        return mix ? (
+          <Prompt title="Choose any land and any animal" detail="Mixing two pairs costs a firefly.">
+            {cancel}
+          </Prompt>
+        ) : (
+          <Prompt title="Take a pair" detail="You get the land and the animal below it.">
+            <button
+              disabled={!legal.some((a) => a.type === 'take' && a.piece !== a.animal)}
+              onClick={() => setDraft({ mix: { land: null, animal: null } })}
+              data-testid="mix"
+            >
+              Mix pairs <Cost />
+            </button>
+          </Prompt>
+        );
+      case 'place':
+        return (
+          <Prompt
+            title={laying ? layingTitle(gain(state, laying.way)) : 'Choose where to lay your land'}
+            detail={laying ? 'Tap the land to turn it, or another place to move it.' : 'It must touch the land you have.'}
+            held={<Held piece={state.piece} animal={state.animal} />}
+          >
+            {laying ? (
+              <>
+                <button
+                  onClick={() => setDraft({ laying: { ...laying, way: turned(places, laying.cell, laying.way) } })}
+                  data-testid="turn"
+                >
+                  Turn
+                </button>
+                <button
+                  // A double without a den looks the same either way.
+                  disabled={JSON.stringify(state.piece?.[0]) === JSON.stringify(state.piece?.[1])}
+                  onClick={() => setDraft({ laying: { ...laying, way: swapped(laying.way) } })}
+                  data-testid="swap"
+                >
+                  Swap
+                </button>
+                <button className="primary" onClick={() => act(laying.way)} data-testid="lay">
+                  Lay it here
+                </button>
+              </>
+            ) : (
+              undo
+            )}
+          </Prompt>
+        );
+      case 'settle': {
+        const name = ANIMAL_NAME[state.animal ?? 'puma'].toLowerCase();
+        return (
+          <Prompt
+            title={gains.size > 0 ? `Find the ${name} a home` : `No room for the ${name}`}
+            detail={gains.size > 0 ? 'The numbers are the points you gain.' : 'It has to go back.'}
+            held={<Held piece={null} animal={state.animal} />}
+          >
+            {undo}
+            <button
+              className={gains.size > 0 ? '' : 'primary'}
+              onClick={() => act({ type: 'release' })}
+              data-testid="release"
+            >
+              Let it go
+            </button>
+          </Prompt>
+        );
+      }
+      default:
+        if (moving !== undefined) {
+          return (
+            <Prompt title={moving ? 'Choose its new home' : 'Choose an animal to move'} detail="This costs a firefly.">
+              {cancel}
+            </Prompt>
+          );
+        }
+        return (
+          <Prompt title="Your turn is done" detail={`You have ${scores[human]?.total ?? 0} points.`}>
+            {undo}
+            {legal.some((a) => a.type === 'move') && (
+              <button onClick={() => setDraft({ moving: null })} data-testid="move">
+                Move an animal <Cost />
+              </button>
+            )}
+            <button className="primary" onClick={() => act({ type: 'endTurn' })} data-testid="end-turn">
+              End turn
+            </button>
+          </Prompt>
+        );
+    }
+  })();
+
+  const showTrail = !over && (!myMove || state.phase === 'take');
+  const log = <Log entries={store.uiLog} state={state} />;
+  const score = scores[viewed];
+  const goals = score && <Goals goals={state.goals} score={score} />;
+
+  return (
+    <div className="game">
+      <Defs />
+      <header className="topbar">
+        <button className="ghost" onClick={() => setMenu(true)}>
+          Menu
+        </button>
+        <div className="rounds">
+          <strong>
+            {over ? 'The end' : `Round ${state.round}`}
+            {!over && <span> of {ROUNDS}</span>}
+          </strong>
+        </div>
+        <button className="ghost" onClick={onShowRules}>
+          Rules
+        </button>
+      </header>
+
+      <PlayersBar
+        state={state}
+        scores={scores}
+        human={human}
+        viewed={viewed}
+        seats={online?.seats}
+        onView={(player) => {
+          setViewed(player);
+          setTab('land');
+        }}
+      />
+
+      {online && !online.connected && (
+        <p className="connection" role="status" data-testid="reconnecting">
+          Connection lost. Reconnecting…
+        </p>
+      )}
+
+      <main className="stage">
+        {wide || tab === 'land' ? (
+          <>
+            <Board
+              land={land}
+              targets={targets}
+              ghost={ghost}
+              recent={recent}
+              selected={moving ?? null}
+              zoomable={!wide}
+              onTap={tapCell}
+            />
+            {viewed !== home && (
+              <p className="visiting">
+                {nameOf(state, viewed)}’s land
+                <button onClick={() => setViewed(home)} data-testid="back-home">
+                  {human >= 0 ? 'Back to mine' : 'Back'}
+                </button>
+              </p>
+            )}
+          </>
+        ) : (
+          <div className="page">{tab === 'log' ? log : goals}</div>
+        )}
+      </main>
+
+      {wide ? (
+        <aside className="side">
+          {goals}
+          <section className="side-log">
+            <h4>What happened</h4>
+            {log}
+          </section>
+        </aside>
+      ) : (
+        <nav className="tabs" aria-label="View">
+          {(
+            [
+              ['land', 'Land'],
+              ['goals', 'Goals'],
+              ['log', 'Log'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className={tab === id ? 'active' : ''}
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              data-testid={`tab-${id}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <footer className="controls">
+        {over ? (
+          <Results state={state} human={human}>
+            {online && human >= 0 && (
+              <button className="primary" data-testid="play-again" onClick={online.again}>
+                Play again together
+              </button>
+            )}
+            <button className={online ? '' : 'primary'} onClick={onExit}>
+              {online ? 'Leave' : 'New game'}
+            </button>
+          </Results>
+        ) : (
+          <>
+            {prompt}
+            {showTrail && (
+              <Trail
+                state={state}
+                open={myMove}
+                mixing={mix !== undefined}
+                land={mix?.land ?? null}
+                animal={mix?.animal ?? null}
+                onPair={(i) => act({ type: 'take', piece: i, animal: i })}
+                onLand={(i) => pickMix({ land: i })}
+                onAnimal={(i) => pickMix({ animal: i })}
+              />
+            )}
+          </>
+        )}
+      </footer>
+
+      {menu && (
+        <Dialog title={online ? 'Menu' : 'Paused'} onClose={() => setMenu(false)}>
+          <button className="big primary" onClick={() => setMenu(false)}>
+            <b>Back to the game</b>
+          </button>
+          <button className="big" onClick={() => store.setSpeed(store.speed === 'fast' ? 'normal' : 'fast')}>
+            <b>Bots play {store.speed === 'fast' ? 'fast' : 'at normal speed'}</b>
+            <span>Tap to switch to {store.speed === 'fast' ? 'normal speed' : 'fast'}</span>
+          </button>
+          {online ? (
+            <>
+              {human < 0 && (
+                <button className="big" onClick={online.takeSeat}>
+                  <b>Take a seat</b>
+                  <span>Play for someone who is away</span>
+                </button>
+              )}
+              <button className="big" onClick={online.invite}>
+                <b>Share the link</b>
+                <span>To come back from another device, or to watch</span>
+              </button>
+              <button className="big" onClick={onMenu}>
+                <b>Leave the table</b>
+                <span>Your seat stays yours; the start screen brings you back</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="big" onClick={onMenu}>
+                <b>Save and leave</b>
+              </button>
+              <button className="big warn" onClick={onExit}>
+                <b>Abandon this game</b>
+                <span>It cannot be resumed</span>
+              </button>
+            </>
+          )}
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+const layingTitle = (points: number): string =>
+  points === 0 ? 'No points here yet' : `${signed(points)} ${points === 1 ? 'point' : 'points'} here`;
+
+const Cost = (): JSX.Element => (
+  <span className="cost" aria-label="for a firefly">
+    <Firefly />1
+  </span>
+);
+
+function Prompt({
+  title,
+  detail,
+  held,
+  testId = 'prompt',
+  children,
+}: {
+  title: string;
+  detail?: ReactNode;
+  held?: ReactNode;
+  testId?: string;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="prompt" data-testid={testId}>
+      {held}
+      <div className="prompt-text">
+        <h2>{title}</h2>
+        {detail && <p className="muted">{detail}</p>}
+      </div>
+      <div className="steps">{children}</div>
+    </div>
+  );
+}
+
+/** The cells of the land in view that changed with the last move made there. */
+function useRecent(state: GameState, viewed: number): ReadonlySet<string> {
+  const before = useRef(state);
+  const [recent, setRecent] = useState<ReadonlySet<string>>(new Set<string>());
+  useEffect(() => {
+    const old = before.current.players[viewed]?.land ?? {};
+    before.current = state;
+    const now = state.players[viewed]?.land ?? {};
+    const changed = Object.keys(now).filter((k) => now[k]?.animal !== old[k]?.animal || !old[k]);
+    if (changed.length > 0) setRecent(new Set(changed));
+  }, [state, viewed]);
+  return recent;
+}
+

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
+A site with several digital board games. **Small World Underground** (base game, 2–5 players) is complete: one human plus 1–4 heuristic bots, playable offline as an installable PWA, or online with friends on their own devices (Cloudflare Worker, see `docs/ONLINE.md`). **Brass: Birmingham** (2–4 players) works the same way, and so does **Sierra Mansa** (1–4 players), an original wildlife tile puzzle. The games share the lobby, saving and hosting: **read `docs/GAMES.md` before adding or moving anything between games.** Vite + React 19 + TypeScript (strict). No state-management library, no component library, no CSS framework — plain CSS, and a pure-TypeScript rules engine per game with zero UI dependencies that also runs headless in Node.
 
 ## Commands
 
@@ -44,6 +44,7 @@ src/games/smallworld/
   test/       rule-cluster unit tests, self-play harness, invariants, Playwright e2e
   rules.ts    the game as the shared code sees it (GameRules)
 src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
+src/games/sierra/  Sierra Mansa, same folders; see "Sierra Mansa" below
 src/shared/
   catalog.ts  every game: title, address, storage keys
   rules.ts    GameRules, the contract each game fulfils
@@ -62,6 +63,13 @@ docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assump
 - `engine/actions.ts`: an action is split into steps (`state.steps`). The engine settles a step that has one outcome and waits for a `take` or `gift` when there is a choice; `followUp` offers the second railway, tile or sale. A turn ends only with `endTurn`, so all of it can be undone.
 - `ui/plan.ts` turns taps into an action by filtering the legal ones; do not add legality to the components.
 - Tests: `npx vitest run src/games/brass`, `npx playwright test src/games/brass`.
+
+### Sierra Mansa
+
+- Our own design: names, goals, numbers, wording and art are original and must stay so. `docs/sierra/RULES.md` is the spec.
+- `engine/scoring.ts` holds the fifteen goals. A goal's `text` is what players read, and its `example` is drawn in the game and tested, so change the three together.
+- `ui/laying.ts` turns taps into a placement by filtering the legal ones. The points shown on the map come from `gain` in `engine/actions.ts`.
+- Tests: `npx vitest run src/games/sierra`, `npx playwright test src/games/sierra`.
 
 The sections below describe Small World; paths like `src/engine/` mean `src/games/smallworld/engine/`.
 
