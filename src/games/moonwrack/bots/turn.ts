@@ -8,6 +8,7 @@ import { chooseAction } from './heuristic';
 import type { BotDecision } from './heuristic';
 
 export function botDelay(speed: BotSpeed, state: GameState): number {
+  if (state.phase === 'draft') return 60;
   if (speed === 'fast') return 120;
   return state.phase === 'play' ? 1100 : 400;
 }

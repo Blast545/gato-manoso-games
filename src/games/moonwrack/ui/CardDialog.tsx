@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { cardOf } from '../engine/data';
+import { COMMON } from '../engine/data';
 import type { Common } from '../engine/data';
 import { costFor, isUncovered, payment, pointsFrom, shortage } from '../engine/queries';
 import type { Action, GameState } from '../engine/types';
@@ -15,6 +16,7 @@ import { kindOf } from './CardTile';
 import { Effects, Pips } from './Effects';
 
 type Use = Extract<Action, { type: 'use' }>;
+type Scrap = Extract<Action, { type: 'scrap' }>;
 
 export function CardDialog({
   id,
@@ -38,6 +40,8 @@ export function CardDialog({
   const points = holder ? pointsFrom(state, holder, id) : (card.points ?? 0);
   const lamps = state.lamps[id] ?? 0;
   const mine = legal.filter((a) => ('card' in a ? a.card === id : 'lantern' in a && a.lantern === id));
+  const scraps = mine.filter((a) => a.type === 'scrap');
+  const answer = mine.find((a) => a.type === 'shelter' || a.type === 'overboard');
   const uses = mine.filter((a) => a.type === 'use');
   const buyable = !holder && (card.group === 'curio' ? me?.hand.includes(id) : card.group === 'landmark' || card.group === 'figurehead');
   const cost = me && buyable ? costFor(me, card) : card.cost;
@@ -54,7 +58,7 @@ export function CardDialog({
           <span className="muted">{kindOf(id)}</span>
           {points > 0 && <b className="gold">{points} {points === 1 ? 'point' : 'points'}</b>}
           {buyable && <span>Costs <Pips of={cost} /></span>}
-          {card.scrap && !holder && <span>Scrap <Pips of={card.scrap} /></span>}
+          {state.stowed[id] && <span>For the next hour <Pips of={state.stowed[id]} /></span>}
         </p>
         <Effects card={card} />
       </div>
@@ -65,7 +69,13 @@ export function CardDialog({
           <span>pays <Pips of={paid} zero="nothing" /></span>
         </button>
       )}
-      {!buy && buyable && me && (
+      {answer && (
+        <button className="big primary do" onClick={() => onAct(answer)}>
+          <b>{answer.type === 'shelter' ? 'Shelter here' : 'Throw it overboard'}</b>
+          <span>{answer.type === 'shelter' ? 'The card is tired, and the storm' : 'You get nothing for it, but the storm'} misses you</span>
+        </button>
+      )}
+      {!buy && !answer && buyable && me && (
         <p className="closeup-why muted">
           {!isUncovered(state, id)
             ? `Under water until hour ${card.depth ?? 0}.`
@@ -78,17 +88,7 @@ export function CardDialog({
         const options = uses.filter((a) => a.power === power);
         return options.length > 0 && <UseIt key={power} options={options} onAct={onAct} />;
       })}
-      <div className="closeup-row">
-        {mine.map(
-          (a) =>
-            a.type === 'scrap' && (
-              <button key={a.into} className="big do" onClick={() => onAct(a)}>
-                <b>Scrap it</b>
-                <span>for <Pips of={a.into === 'pearl' ? { pearl: 1 } : (card.scrap ?? {})} /></span>
-              </button>
-            ),
-        )}
-      </div>
+      {scraps.length > 0 && <ScrapIt options={scraps} onAct={onAct} />}
       {mine.map(
         (a) =>
           (a.type === 'retire' || a.type === 'lantern') && (
@@ -108,6 +108,34 @@ export function CardDialog({
 const distinct = <T,>(items: (T | undefined)[]): T[] => [
   ...new Set(items.filter((x): x is T => x !== undefined)),
 ];
+
+/** Break a curio up, for a pearl or for any two other essences. */
+function ScrapIt({ options, onAct }: { options: Scrap[]; onAct: (action: Action) => void }): JSX.Element {
+  const [one, setOne] = useState<Common | undefined>(undefined);
+  const [two, setTwo] = useState<Common | undefined>(undefined);
+  const pearl = options.find((a) => a.into === 'pearl');
+  const pair = options.find(
+    ({ into }) => into !== 'pearl' && ((into[0] === one && into[1] === two) || (into[0] === two && into[1] === one)),
+  );
+  return (
+    <div className="use">
+      <Choice label="Scrap for" options={COMMON} value={one} onChange={setOne} />
+      <Choice label="and" options={COMMON} value={two} onChange={setTwo} />
+      <div className="closeup-row">
+        <button className="big do" disabled={!pair} onClick={() => pair && onAct(pair)}>
+          <b>Scrap it</b>
+          <span>for those two</span>
+        </button>
+        {pearl && (
+          <button className="big do" onClick={() => onAct(pearl)}>
+            <b>Scrap it</b>
+            <span>for <Pips of={{ pearl: 1 }} /></span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** One power, with its choices to make first. */
 function UseIt({ options, onAct }: { options: Use[]; onAct: (action: Action) => void }): JSX.Element {
@@ -149,7 +177,7 @@ function Choice({
   onChange,
 }: {
   label: string;
-  options: Common[];
+  options: readonly Common[];
   value: Common | undefined;
   onChange: (essence: Common) => void;
 }): JSX.Element {

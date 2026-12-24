@@ -1,6 +1,6 @@
 // How good a position looks to one player, in units of about one essence.
 
-import { COMMON, ESSENCES, GOAL, LAST_ROUND, cardOf } from '../engine/data';
+import { COMMON, ESSENCES, FIRST_AWAY, GOAL, LAST_ROUND, cardOf } from '../engine/data';
 import type { Bundle, Card, Passive, Power } from '../engine/data';
 import {
   amount, costFor, fits, inPlay, payment, pointsOf, stormTargets,
@@ -38,8 +38,9 @@ function powerWorth(power: Power, card: Card, o: Outlook): number {
     1.15 * (power.gainOne ?? 0) -
     0.8 * (power.payOne ?? 0) +
     0.9 * (power.draw ?? 0) +
+    (o.rounds >= 0.6 ? 0.85 : 0) * worth(power.stow ?? {}) +
     (power.lamps ?? 0) * o.point +
-    (power.storm ?? 0) * 0.35 * o.rivals +
+    (power.storm ?? 0) * 0.4 * o.rivals +
     (power.wake ? 1.3 : 0);
   // Something to do with leftovers, however little it gains.
   if (power.tires === false) return 0.5;
@@ -104,6 +105,9 @@ export function evaluate(s: GameState, seat: number): number {
     value += p.retired ? lanternWorth(p, p.lantern, o) : s.tired.includes(p.lantern) ? 0 : 1;
   }
 
+  if (o.rounds > 0) for (const id of inPlay(p)) value += 0.85 * worth(s.stowed[id] ?? {});
+  if (s.nextLead === seat) value += o.rounds === 0 ? FIRST_AWAY * o.point : 0.6;
+
   for (const e of COMMON) value += live * 5.2 * (1 - 0.82 ** p.purse[e]);
   value += live * PEARL * p.purse.pearl;
   value += live * 0.9 * p.hand.length;
@@ -131,7 +135,7 @@ export function evaluate(s: GameState, seat: number): number {
   return value;
 }
 
-/** How well a wrecker and three curios would open the game. */
+/** How well a wrecker and these curios would go together. */
 export function openingWorth(s: GameState, p: Player, wrecker: string, keep: readonly string[]): number {
   const o: Outlook = { rounds: 5, point: 3, rivals: s.players.length - 1 };
   const opened: Player = { ...p, wrecker, hand: [...keep], table: [] };

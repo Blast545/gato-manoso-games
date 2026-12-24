@@ -1,8 +1,11 @@
 // Questions about a position. Nothing here changes it.
 
-import { COMMON, ESSENCES, cardOf } from './data';
+import { ANCHOR, COMMON, ESSENCES, FIRST_AWAY, cardOf } from './data';
 import type { Bundle, Card, Counted, Essence, Passive, Power } from './data';
 import type { GameState, Player, Purse } from './types';
+
+/** Before the first hour, while everyone chooses cards in secret. */
+export const isPacking = (state: GameState): boolean => state.phase === 'draft' || state.phase === 'pack';
 
 /** Everything that works for a player right now. */
 export function inPlay(p: Player): string[] {
@@ -12,7 +15,11 @@ export function inPlay(p: Player): string[] {
 export const passivesOf = (p: Player): Passive[] =>
   inPlay(p).flatMap((id) => cardOf(id).passives ?? []);
 
-export const isWarded = (p: Player): boolean => passivesOf(p).some((x) => x.type === 'ward');
+/** The cards this player could tire to ignore a storm. */
+export const sheltersOf = (state: GameState, p: Player): string[] =>
+  inPlay(p).filter(
+    (id) => !state.tired.includes(id) && (cardOf(id).passives ?? []).some((x) => x.type === 'ward'),
+  );
 
 export const fits = (card: Card, what: Counted): boolean =>
   card.group === what || card.kind === what;
@@ -55,11 +62,12 @@ export function payment(purse: Purse, cost: Bundle): Bundle | null {
 export const isUncovered = (state: GameState, id: string): boolean =>
   (cardOf(id).depth ?? 0) <= state.round;
 
-/** What a storm would take from this purse. */
+/** Moss holds things fast: a storm takes one each time, or else two other essences. */
 export function stormLoss(purse: Purse, strength: number): Bundle {
-  const left = { ...purse };
-  const lost: Bundle = {};
-  for (let i = 0; i < strength; i++) {
+  const anchored = Math.min(strength, purse[ANCHOR]);
+  const left = { ...purse, [ANCHOR]: 0 };
+  const lost: Bundle = anchored > 0 ? { [ANCHOR]: anchored } : {};
+  for (let i = 0; i < 2 * (strength - anchored); i++) {
     const most = COMMON.reduce((a, b) => (left[b] > left[a] ? b : a));
     if (left[most] === 0) break;
     left[most]--;
@@ -70,7 +78,7 @@ export function stormLoss(purse: Purse, strength: number): Bundle {
 
 /** The rivals a storm of this player would reach. */
 export const stormTargets = (state: GameState, from: number): number[] =>
-  state.players.flatMap((p, i) => (i !== from && !p.retired && !isWarded(p) ? [i] : []));
+  state.players.flatMap((p, i) => (i !== from && !p.retired ? [i] : []));
 
 /** What this player's cards bring at the start of a round. */
 export function harvestOf(p: Player, purse: Purse = p.purse): Bundle {
@@ -98,7 +106,9 @@ export function pointsFrom(state: GameState, p: Player, id: string): number {
 
 export function pointsOf(state: GameState, player: number): number {
   const p = state.players[player];
-  return p ? inPlay(p).reduce((n, id) => n + pointsFrom(state, p, id), 0) : 0;
+  if (!p) return 0;
+  const first = state.nextLead === player ? FIRST_AWAY : 0;
+  return inPlay(p).reduce((n, id) => n + pointsFrom(state, p, id), first);
 }
 
 /** Breaks ties: what the purse is worth, a pearl counting double. */

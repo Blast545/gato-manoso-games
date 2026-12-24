@@ -44,7 +44,10 @@ test('a card explains itself, and is only used once confirmed', async ({ page })
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('pack')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('set-out')).toBeDisabled();
-  await humanStep(page);
+  await expect(page.getByTestId('prompt')).toContainText('Curio 1 of 8');
+  for (let i = 0; i < 200 && (await page.getByTestId('pack').isVisible()); i++) {
+    if (!(await humanStep(page))) await page.waitForTimeout(40);
+  }
   await expect(page.getByTestId('prompt')).toContainText('Take your first lantern', { timeout: 30_000 });
   await page.locator('.tile.lantern.ready').first().click();
   await page.getByRole('button', { name: 'Take this lantern' }).click();
@@ -57,8 +60,11 @@ test('a card explains itself, and is only used once confirmed', async ({ page })
   expect(await purse.textContent()).toBe(before);
 
   await page.getByTestId('hand').locator('.tile').first().click();
-  await page.getByRole('button', { name: 'Scrap it' }).last().click();
-  await expect(page.getByTestId('hand').locator('.tile')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Scrap it for those two' })).toBeDisabled();
+  await page.getByRole('group', { name: 'Scrap for' }).getByRole('button', { name: 'gloam' }).click();
+  await page.getByRole('group', { name: 'and' }).getByRole('button', { name: 'ember' }).click();
+  await page.getByRole('button', { name: 'Scrap it for those two' }).click();
+  await expect(page.getByTestId('hand').locator('.tile')).toHaveCount(2);
   expect(await purse.textContent()).not.toBe(before);
   expect(errors).toEqual([]);
 });

@@ -39,15 +39,18 @@ export async function humanStep(page: Page): Promise<boolean> {
     return true;
   }
   if (await page.getByTestId('pack').isVisible()) {
-    await tapOne(page.locator('.pack .wrecker'));
-    for (const i of [0, 3, 6, 8]) await page.locator('.pack .curio').nth(i).click();
+    if (!(await page.getByTestId('set-out').isVisible())) return false;
+    await tapOne(page.locator('.pack .tile:enabled'));
     await page.getByTestId('set-out').click();
     return true;
   }
   if (!(await page.getByTestId('prompt').isVisible())) return false;
+  const brace = page.getByTestId('brace');
+  if (pick(3) === 0 && (await brace.isVisible())) return tapOne(brace);
   if (await tapOne(page.locator('.tile.ready'))) return true;
   const more = page.locator('.tabs button:not(.active):has(.count)');
   if (await tapOne(more)) return true;
+  if (await tapOne(brace)) return true;
   await page.getByTestId('retire').click();
   return true;
 }
