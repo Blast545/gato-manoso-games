@@ -1,5 +1,5 @@
 import type { MarkerId, PowerId, RaceId, RelicId } from './data';
-import type { RngState } from './rng';
+import type { RngState } from 'gato-manoso-template/rng';
 
 // ---------------------------------------------------------------------------
 // Configuration

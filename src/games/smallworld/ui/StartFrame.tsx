@@ -1,7 +1,7 @@
 // The painted title and the panel under it, shared by the screens before a game.
 
 import type { JSX, ReactNode } from 'react';
-import { HomeLink } from '../../../shared/ui/HomeLink';
+import { HomeLink } from 'gato-manoso-template/ui/HomeLink';
 import { mapForPlayerCount } from '../engine/maps';
 import { Cavern } from './art/Cavern';
 import { MapPreview } from './Board';

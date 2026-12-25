@@ -2,7 +2,7 @@
 // bots' reasons. A turn is one action and the next player follows at once, so
 // nothing can be taken back; the screen asks before it acts instead.
 
-import type { Table as SharedTable } from '../../../shared/rules';
+import type { Table as SharedTable } from 'gato-manoso-template/rules';
 import type { Moonwrack } from '../rules';
 import { applyAction } from './actions';
 import { createInitialState } from './setup';

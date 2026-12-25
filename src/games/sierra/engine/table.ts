@@ -2,7 +2,7 @@
 // that can still be taken back: all of the current turn since new animals last
 // came onto the trail.
 
-import type { Table as SharedTable } from '../../../shared/rules';
+import type { Table as SharedTable } from 'gato-manoso-template/rules';
 import type { Sierra } from '../rules';
 import { applyAction } from './actions';
 import { createInitialState } from './setup';

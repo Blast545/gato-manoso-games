@@ -1,4 +1,4 @@
-/* Moonwrack. Shared controls, dialogs and the lobby are in shared/ui/base.css.
+/* Moonwrack. Shared controls, dialogs and the lobby are in the template's ui/base.css.
    Phones get one column with tabs; from 1000px wide (keep in step with
    useWide.ts) the city, your table and the log are all in view. */
 

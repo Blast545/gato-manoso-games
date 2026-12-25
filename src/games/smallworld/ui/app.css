@@ -1,7 +1,7 @@
 @import './fonts/skranji.css';
 
 /* Small World Underground. Plain CSS, safe-area aware, every tap target >= 44px.
-   Builds on shared/ui/base.css. Phones get one column with the map standing
+   Builds on the template's ui/base.css. Phones get one column with the map standing
    up; from 1000px wide (keep in step with useWide.ts) the players, map, details
    and log are all in view. */
 

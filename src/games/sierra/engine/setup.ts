@@ -5,7 +5,7 @@ import type { Animal, Habitat } from './data';
 import { keyOf, neighbor } from './hex';
 import { OLD_EDITIONS } from './legacy';
 import type { Edition } from './legacy';
-import { nextInt, seedRng, shuffled } from './rng';
+import { nextInt, seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { Goals } from './scoring';
 import type { GameConfig, GameState, Land, Lot } from './types';
 

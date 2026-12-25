@@ -3,7 +3,7 @@
 
 import type { Animal, Habitat, Piece } from './data';
 import type { Goals, Score } from './scoring';
-import type { RngState } from './rng';
+import type { RngState } from 'gato-manoso-template/rng';
 
 export interface PlayerConfig {
   name: string;

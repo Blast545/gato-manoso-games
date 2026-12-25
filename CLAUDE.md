@@ -22,6 +22,7 @@ npm run lint             # eslint .
 npm run test             # vitest run — full suite incl. the self-play battery
 npm run selfplay         # just Small World's selfplay.test.ts (2000 random + 500 bot games)
 npm run e2e              # playwright (builds+previews first via webServer)
+npm run games            # start a game, or take one from a clone of the template
 npm run verify           # typecheck → lint → test → build → e2e, in order
 ```
 
@@ -47,17 +48,15 @@ src/games/brass/   Brass: Birmingham, same folders; see "Brass" below
 src/games/sierra/  Sierra Mansa, same folders; see "Sierra Mansa" below
 src/games/moonwrack/   Moonwrack, same folders; see "Moonwrack" below
 src/games/tickingpost/   The Ticking Post, our own cooperative game; see below
-src/shared/
-  catalog.ts  every game: title, address, storage keys
-  rules.ts    GameRules, the contract each game fulfils
-  online/     message types and the Room that referees one table of any game
-  ui/         GameApp (a game's page), solo store, lobby, dialogs, base.css
-src/home/     the main page
-src/server/   Cloudflare Worker + Durable Object around Room (sockets, storage, alarms)
+src/catalog.ts        the games of this site
+src/home/     the main page: covers.ts lists each game's picture
+src/server/   the Worker of this site: rules.ts lists each game's rules
 docs/         GAMES.md, ONLINE.md, and per game the rulebook, rules spec, assumptions, test plan
 ```
 
-`shared/` never imports a game. Live sites have saved games, open rooms and shared links: storage keys, `SavedRoom` and room addresses must keep working.
+**The shared code is not in this repository.** The lobby, solo saves, online rooms, password, Worker, dialogs, `base.css`, seeded random numbers, build and lint settings come from [gato-manoso-template](https://github.com/blast545/gato-manoso-template), installed as a package and pinned to a commit. Read it in `node_modules/gato-manoso-template/`; change it in its own repository, then raise the commit here (`docs/GAMES.md`). Games import it as `gato-manoso-template/…`, and nothing else from outside their folder.
+
+Live sites have saved games, open rooms and shared links: storage keys, `SavedRoom` and room addresses must keep working.
 
 ### Brass
 
@@ -95,8 +94,8 @@ The sections below describe Small World; paths like `src/engine/` mean `src/game
 ### Core invariants — do not violate these
 
 - **`applyAction(state, action)` is the only way state changes**, and it never mutates its input (it `cloneState`s first). `getLegalActions(state)` is the single source of truth for legality. Both live in `src/engine/actions.ts` (~1800 lines, the heart of the engine).
-- **The whole game is a pure function of `(config, seed, action sequence)`.** All randomness flows through a seeded PRNG (`src/engine/rng.ts`, mulberry32) whose `RngState` is a plain number stored *inside* `GameState`. Every random event consumes and returns RNG state explicitly. Never call `Math.random()` in the engine or bots.
-- **Persistence and resume replay the action log** — the localStorage save (`src/shared/ui/useSoloGame.ts`) is `{ config, actions, reasons }`, and loading re-runs `applyAction` from the initial state. Because of this, any change to action semantics can invalidate old saves; the self-play determinism replay (below) guards against accidental non-determinism.
+- **The whole game is a pure function of `(config, seed, action sequence)`.** All randomness flows through a seeded PRNG (`gato-manoso-template/rng`, mulberry32) whose `RngState` is a plain number stored *inside* `GameState`. Every random event consumes and returns RNG state explicitly. Never call `Math.random()` in the engine or bots.
+- **Persistence and resume replay the action log** — the localStorage save (`useSoloGame` in the template) is `{ config, actions, reasons }`, and loading re-runs `applyAction` from the initial state. Because of this, any change to action semantics can invalidate old saves; the self-play determinism replay (below) guards against accidental non-determinism.
 - **Hidden information is masked by `getVisibleState(state, playerId)`** (`src/engine/visibility.ts`). Both the UI and the bots consume *only* the masked state, never raw `GameState`. It replaces the face-down Place/Relic deck, sub-top stack orders, and opponents' coin totals with deterministic canonical stand-ins, and re-seeds RNG so future rolls aren't predictable — the masked state is still a fully-playable `GameState`, so bots can `applyAction` on it for lookahead without seeing the truth.
 
 ### Data & state model
@@ -113,13 +112,13 @@ The sections below describe Small World; paths like `src/engine/` mean `src/game
 - `Game.tsx` owns screen state and turns taps into engine actions; `Controls.tsx` is the command bar, `Draft.tsx` the race cards, `Players.tsx` the player panels, `RegionCard.tsx` the plain-language region details.
 - `Board.tsx` draws the map from `mapGeometry.ts`, which turns the cell grid into organic outlines. Neighbors must share identical borders, so every smoothing step depends on the border, never on the region being drawn. `test/ui.test.ts` checks this for all maps in both orientations.
 - `src/ui/art/` holds the drawings. `iconPaths.ts` is generated by `scripts/make-game-icons.mjs` (game-icons.net, CC BY 3.0: the credit on the start screen must stay).
-- Desktop layout starts at 1000x560. That query is written in `useWide.ts`, `app.css` and `shared/ui/base.css`; change them together.
+- Desktop layout starts at 1000x560. That query is written in the template's `useWide.ts` and `base.css`, and in every game's `app.css`; change them together.
 - Engine region ids count from 0, but players see them from 1. Always print them with `regionLabel`.
 
 ### Online games
 
 - The server holds the real `GameState`; `Room.gameView` sends each device only what the game's `rules.view` returns for its seat: `getVisibleState` with the seed removed. Never send raw state, seeds or seat tokens.
-- `Room` (`src/shared/online/room.ts`) must stay free of sockets, storage and Cloudflare types so Vitest can run it. A client's action is only compared with the legal actions, never applied as sent.
+- `Room` (`src/shared/online/room.ts` in the template) must stay free of sockets, storage and Cloudflare types so Vitest can run it. A client's action is only compared with the legal actions, never applied as sent.
 - Rooms are stored as a position plus the moves since, not as an action log, so rule changes do not break running games. Changing the shape of `GameState` or `SavedRoom` still does: handle old rooms, and raise `PROTOCOL` when messages change.
 - `useOnlineGame` offers the same `TableStore` as `useSoloGame`, so `Game.tsx` serves both; online extras come in through its `online` prop.
 

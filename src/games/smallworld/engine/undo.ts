@@ -2,7 +2,7 @@
 // since their turn began (or since fate last stepped in), and going back means
 // returning to one of them and cutting the action log to match.
 
-import type { Trail as TrailOf } from '../../../shared/rules';
+import type { Trail as TrailOf } from 'gato-manoso-template/rules';
 import type { Action, GameState, Phase } from './types';
 
 export type Trail = TrailOf<GameState>;

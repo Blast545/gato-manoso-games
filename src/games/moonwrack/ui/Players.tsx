@@ -1,14 +1,14 @@
 // Who is playing, how close they are to the goal and what they hold.
 
 import type { JSX } from 'react';
-import type { SeatView } from '../../../shared/online/protocol';
+import type { SeatView } from 'gato-manoso-template/online/protocol';
 import { ESSENCES, GOAL } from '../engine/data';
 import { isPacking, pointsOf, sizeOf } from '../engine/queries';
 import type { GameState, Purse } from '../engine/types';
 import { EssenceIcon } from './art/Essence';
 import { colorOf } from './art/palette';
 import { WreckerArt } from './art/Wreckers';
-import { useWide } from './useWide';
+import { useWide } from 'gato-manoso-template/ui/useWide';
 
 export const nameOf = (state: GameState, player: number): string =>
   state.config.players[player]?.name ?? 'Player';

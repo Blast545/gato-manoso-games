@@ -1,7 +1,7 @@
 // Who is playing, in turn order, and how they are doing.
 
 import type { JSX } from 'react';
-import type { SeatView } from '../../../shared/online/protocol';
+import type { SeatView } from 'gato-manoso-template/online/protocol';
 import { incomeLevel } from '../engine/data';
 import type { GameState } from '../engine/types';
 import { Icon } from './art/Icon';

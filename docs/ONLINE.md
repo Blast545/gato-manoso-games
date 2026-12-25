@@ -7,10 +7,12 @@ Every game shares this lobby. With only a code, the main page finds the game.
 
 ## How it works
 
+Unless noted, these files are in the shared code, [gato-manoso-template](https://github.com/blast545/gato-manoso-template).
+
 - `src/shared/online/room.ts` referees one table of any game: seats, turns, legality, taking back,
   and what each player may see. It knows nothing about the network,
   and gets the game's rules as a `GameRules` object ([GAMES.md](GAMES.md)).
-- `src/server/worker.ts` runs on Cloudflare Workers. It serves the built app, and
+- `src/shared/server/worker.ts` runs on Cloudflare Workers. It serves the built app, and
   each room is a Durable Object with its players' WebSockets and its storage. A
   room sleeps while nobody moves and is deleted 30 days after the last activity.
 - `src/shared/ui/online/` is the device's side. It reconnects on its own and draws the
@@ -53,7 +55,7 @@ live site must be added there too.
 ## The password
 
 One password, shared with friends, can stand in front of the whole site: every page,
-invite link and online game (`src/shared/online/gate.ts`). A device is asked once and
+invite link and online game (`src/shared/online/gate.ts` in the template). A device is asked once and
 remembers for 400 days. An invite link still leads to its game after signing in. The
 password is a secret in Cloudflare and never belongs in this public repository.
 **Without the secret the live site is open to everyone.**

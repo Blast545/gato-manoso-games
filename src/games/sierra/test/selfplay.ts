@@ -3,7 +3,7 @@
 import { applyAction, getLegalActions } from '../engine/actions';
 import { ANIMALS, ANIMALS_EACH, LOTS, SHAPES } from '../engine/data';
 import { neighbors } from '../engine/hex';
-import { nextInt, seedRng } from '../engine/rng';
+import { nextInt, seedRng } from 'gato-manoso-template/rng';
 import { groups } from '../engine/scoring';
 import { createInitialState } from '../engine/setup';
 import type { Action, GameConfig, GameState } from '../engine/types';

@@ -3,8 +3,9 @@
 
 import { useMemo, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
-import { Dialog } from '../../../shared/ui/Dialog';
-import type { TableProps } from '../../../shared/ui/gameUi';
+import { Dialog } from 'gato-manoso-template/ui/Dialog';
+import { GameMenu } from 'gato-manoso-template/ui/GameMenu';
+import type { TableProps } from 'gato-manoso-template/ui/gameUi';
 import { getLegalActions } from '../engine/actions';
 import { GOAL, LAST_ROUND, cardOf } from '../engine/data';
 import {
@@ -21,7 +22,7 @@ import { Effects, Pips } from './Effects';
 import { Log, LogLine } from './Log';
 import { Pack } from './Pack';
 import { PlayersBar, PurseRow, nameOf } from './Players';
-import { useWide } from './useWide';
+import { useWide } from 'gato-manoso-template/ui/useWide';
 
 type Modal = { kind: 'menu' | 'retire' } | { kind: 'player'; player: number } | { kind: 'card'; id: string };
 type Tab = 'shore' | 'mine' | 'log';
@@ -130,43 +131,14 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   const log = <Log entries={store.uiLog} state={state} />;
 
   const menu = modal?.kind === 'menu' && (
-    <Dialog title={online ? 'Menu' : 'Paused'} onClose={close}>
-      <button className="big primary" onClick={close}>
-        <b>Back to the game</b>
-      </button>
-      <button className="big" onClick={() => store.setSpeed(store.speed === 'fast' ? 'normal' : 'fast')}>
-        <b>Bots play {store.speed === 'fast' ? 'fast' : 'at normal speed'}</b>
-        <span>Tap to switch to {store.speed === 'fast' ? 'normal speed' : 'fast'}</span>
-      </button>
-      {online ? (
-        <>
-          {human < 0 && (
-            <button className="big" onClick={online.takeSeat}>
-              <b>Take a seat</b>
-              <span>Play for someone who is away</span>
-            </button>
-          )}
-          <button className="big" onClick={online.invite}>
-            <b>Share the link</b>
-            <span>To come back from another device, or to watch</span>
-          </button>
-          <button className="big" onClick={onMenu}>
-            <b>Leave the table</b>
-            <span>Your seat stays yours; the start screen brings you back</span>
-          </button>
-        </>
-      ) : (
-        <>
-          <button className="big" onClick={onMenu}>
-            <b>Save and leave</b>
-          </button>
-          <button className="big warn" onClick={onExit}>
-            <b>Abandon this game</b>
-            <span>It cannot be resumed</span>
-          </button>
-        </>
-      )}
-    </Dialog>
+    <GameMenu
+      store={store}
+      players={state.config.players}
+      online={online}
+      onClose={close}
+      onMenu={onMenu}
+      onExit={onExit}
+    />
   );
 
   const prompt = ((): JSX.Element => {

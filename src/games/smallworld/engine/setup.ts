@@ -2,7 +2,7 @@ import { ALL_MARKERS, ALL_POWERS, ALL_RACES, RACES } from './data';
 import type { RaceId } from './data';
 import { mapForPlayerCount } from './maps';
 import type { GameMap } from './maps';
-import { seedRng, shuffled } from './rng';
+import { seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { ComboSlot, GameConfig, GameState, TurnFlags } from './types';
 
 export function freshTurnFlags(): TurnFlags {

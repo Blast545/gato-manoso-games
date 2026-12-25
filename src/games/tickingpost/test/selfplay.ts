@@ -2,7 +2,7 @@
 
 import { chooseAction } from '../bots/heuristic';
 import { applyAction, getLegalActions } from '../engine/actions';
-import { nextInt, seedRng } from '../engine/rng';
+import { nextInt, seedRng } from 'gato-manoso-template/rng';
 import { createInitialState } from '../engine/setup';
 import type { Action, GameConfig, GameState } from '../engine/types';
 import { getVisibleState } from '../engine/visibility';

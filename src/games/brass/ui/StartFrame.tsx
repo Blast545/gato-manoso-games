@@ -1,7 +1,7 @@
 // The title over a town at dusk, and the panel under it: the screens before a game.
 
 import type { JSX, ReactNode } from 'react';
-import { HomeLink } from '../../../shared/ui/HomeLink';
+import { HomeLink } from 'gato-manoso-template/ui/HomeLink';
 import { ROUNDS } from '../engine/data';
 import { fullDeck } from '../engine/setup';
 import { Dusk } from './art/Dusk';
