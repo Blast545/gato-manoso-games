@@ -1,6 +1,6 @@
 // When and how a bot acts at a real table, solo or online.
 
-import type { BotMove, BotSpeed } from '../../../shared/rules';
+import type { BotMove, BotSpeed } from 'gato-manoso-template/rules';
 import { getLegalActions } from '../engine/actions';
 import type { GameState } from '../engine/types';
 import { getVisibleState } from '../engine/visibility';

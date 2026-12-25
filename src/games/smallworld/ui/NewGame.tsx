@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
-import type { StartProps } from '../../../shared/ui/gameUi';
-import { OnlineStart } from '../../../shared/ui/online/OnlineStart';
+import type { StartProps } from 'gato-manoso-template/ui/gameUi';
+import { OnlineStart } from 'gato-manoso-template/ui/online/OnlineStart';
+import { seedFrom } from 'gato-manoso-template/ui/seed';
 import type { PlayerConfig } from '../engine/types';
 import { BOT_NAMES } from '../bots/names';
+import { info } from '../info';
 import { SeatsPreview, StartFrame } from './StartFrame';
 
 const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
@@ -24,10 +26,7 @@ export function NewGame({
   const chosenSeat = seat === 'random' ? seat : Math.min(seat, playerCount - 1);
 
   const start = (): void => {
-    const seed =
-      seedText.trim() === ''
-        ? (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0
-        : hashSeed(seedText.trim());
+    const seed = seedFrom(seedText);
     const humanSeat =
       chosenSeat === 'random' ? Math.floor(Math.random() * playerCount) : chosenSeat;
     const players: PlayerConfig[] = [];
@@ -68,7 +67,7 @@ export function NewGame({
     return (
       <StartFrame>
         {kind}
-        <OnlineStart game="smallworld" onOpenRoom={onOpenRoom} />
+        <OnlineStart game={info.id} onOpenRoom={onOpenRoom} />
         <Credits />
       </StartFrame>
     );
@@ -168,15 +167,4 @@ function Credits(): JSX.Element {
       )
     </p>
   );
-}
-
-function hashSeed(text: string): number {
-  const n = Number(text);
-  if (Number.isFinite(n) && Number.isInteger(n)) return n >>> 0;
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
 }

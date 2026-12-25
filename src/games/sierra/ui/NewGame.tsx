@@ -1,137 +1,26 @@
-import { useState } from 'react';
 import type { JSX } from 'react';
-import type { StartProps } from '../../../shared/ui/gameUi';
-import { OnlineStart } from '../../../shared/ui/online/OnlineStart';
-import type { GameConfig, PlayerConfig } from '../engine/types';
+import { StartMenu } from 'gato-manoso-template/ui/StartMenu';
+import type { StartProps } from 'gato-manoso-template/ui/gameUi';
 import { BOT_NAMES } from '../bots/names';
+import type { GameConfig } from '../engine/types';
+import { info } from '../info';
 import { SeatsPreview, StartFrame } from './StartFrame';
 
-export function NewGame({
-  onStart,
-  canResume,
-  onResume,
-  onOpenRoom,
-}: StartProps): JSX.Element {
-  const [friends, setFriends] = useState(false);
-  const [bots, setBots] = useState(1);
-  const [seedText, setSeedText] = useState('');
-  const [name, setName] = useState('You');
-
-  const playerCount = bots + 1;
-
-  const start = (): void => {
-    const seed =
-      seedText.trim() === ''
-        ? (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0
-        : hashSeed(seedText.trim());
-    // The game itself draws who goes first.
-    const players: PlayerConfig[] = [
-      { name: name.trim() || 'You', controller: 'human' },
-      ...BOT_NAMES.slice(0, bots).map((bot) => ({ name: bot, controller: 'bot' as const })),
-    ];
-    const config: GameConfig = { players, seed, pieces: 'triangles' };
-    onStart(config);
+export function NewGame(props: StartProps): JSX.Element {
+  const start: StartProps['onStart'] = (table) => {
+    const config: GameConfig = { ...table, pieces: 'triangles' };
+    props.onStart(config);
   };
-
-  const kind = (
-    <div className="segmented" role="group" aria-label="Who you play with">
-      <button
-        className={friends ? '' : 'active'}
-        aria-pressed={!friends}
-        onClick={() => setFriends(false)}
-      >
-        Against bots
-      </button>
-      <button
-        className={friends ? 'active' : ''}
-        aria-pressed={friends}
-        data-testid="with-friends"
-        onClick={() => setFriends(true)}
-      >
-        With friends
-      </button>
-    </div>
-  );
-
-  if (friends) {
-    return (
-      <StartFrame>
-        {kind}
-        <OnlineStart game="sierra" onOpenRoom={onOpenRoom} />
-        <Credits />
-      </StartFrame>
-    );
-  }
-
   return (
-    <StartFrame>
-      {kind}
-      {canResume && (
-        <button className="primary" onClick={onResume} data-testid="resume">
-          Resume saved game
-        </button>
-      )}
-
-      <div className="field">
-        <span id="opponents">Opponents</span>
-        <div className="segmented" data-testid="bot-count" role="group" aria-labelledby="opponents">
-          {[0, 1, 2, 3].map((n) => (
-            <button
-              key={n}
-              className={bots === n ? 'active' : ''}
-              aria-pressed={bots === n}
-              data-testid={`bots-${n}`}
-              onClick={() => setBots(n)}
-            >
-              {n === 0 ? 'None' : n}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <SeatsPreview seats={playerCount} />
-
-      <div className="pair">
-        <label className="field">
-          <span>Your name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={12} />
-        </label>
-        <label className="field">
-          <span>Game code (optional)</span>
-          <input
-            value={seedText}
-            onChange={(e) => setSeedText(e.target.value)}
-            placeholder="Random"
-            data-testid="seed-input"
-          />
-        </label>
-      </div>
-
-      <button className={canResume ? '' : 'primary'} onClick={start} data-testid="start-game">
-        {canResume ? 'Start a new game instead' : 'Start game'}
-      </button>
-      <Credits />
-    </StartFrame>
+    <StartMenu
+      {...props}
+      onStart={start}
+      game={info.id}
+      botNames={BOT_NAMES}
+      botCounts={[0, 1, 2, 3]}
+      defaultBots={1}
+      Frame={StartFrame}
+      SeatsPreview={SeatsPreview}
+    />
   );
-}
-
-function Credits(): JSX.Element {
-  return (
-    <p className="buildstamp">
-      <span data-testid="build-stamp">
-        v{__APP_VERSION__} · build {__BUILD_ID__}
-      </span>
-    </p>
-  );
-}
-
-function hashSeed(text: string): number {
-  const n = Number(text);
-  if (Number.isFinite(n) && Number.isInteger(n)) return n >>> 0;
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
 }

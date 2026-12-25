@@ -1,7 +1,7 @@
 // The title over the valley at sunrise, and the panel under it: the screens before a game.
 
 import type { JSX, ReactNode } from 'react';
-import { HomeLink } from '../../../shared/ui/HomeLink';
+import { HomeLink } from 'gato-manoso-template/ui/HomeLink';
 import { ROUNDS } from '../engine/data';
 import { Valley } from './art/Valley';
 

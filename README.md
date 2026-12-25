@@ -97,7 +97,7 @@ ones are promoted to `src/games/smallworld/test/regressions/` and replayed forev
 src/games/smallworld/   engine/ (pure rules), bots/, ui/, test/
 src/games/brass/        the same, for Brass: Birmingham
 src/games/sierra/       the same, for Sierra Mansa, an original wildlife puzzle
-src/shared/             the lobby, online rooms, solo saves, base styles
+src/catalog.ts          the list of games
 src/home/               the main page
 src/server/             Cloudflare Worker: serves the site and hosts the rooms
 ```

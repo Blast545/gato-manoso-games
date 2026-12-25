@@ -3,7 +3,7 @@
 
 import type { CardId, Cube, Demand, Era, Industry, MerchantTown } from './data';
 import type { Place } from './map';
-import type { RngState } from './rng';
+import type { RngState } from 'gato-manoso-template/rng';
 
 export interface PlayerConfig {
   name: string;

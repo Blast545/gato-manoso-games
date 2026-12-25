@@ -1,7 +1,7 @@
 // A game in progress: the position and the log. Every move shows somebody
 // something, so none can be taken back.
 
-import type { Table as SharedTable } from '../../../shared/rules';
+import type { Table as SharedTable } from 'gato-manoso-template/rules';
 import type { TickingPost } from '../rules';
 import { applyAction } from './actions';
 import { createInitialState } from './setup';

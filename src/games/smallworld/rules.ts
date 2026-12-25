@@ -1,6 +1,6 @@
 // Small World Underground as the shared solo store and online rooms run it.
 
-import type { GameRules } from '../../shared/rules';
+import type { GameRules } from 'gato-manoso-template/rules';
 import { BOT_NAMES } from './bots/names';
 import { botDecision, botDelay } from './bots/turn';
 import { getLegalActions } from './engine/actions';

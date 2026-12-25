@@ -1,7 +1,7 @@
 // Who is playing, and whose land is in view.
 
 import type { JSX } from 'react';
-import type { SeatView } from '../../../shared/online/protocol';
+import type { SeatView } from 'gato-manoso-template/online/protocol';
 import type { Score } from '../engine/scoring';
 import type { GameState } from '../engine/types';
 import { Firefly } from './art/Hexes';

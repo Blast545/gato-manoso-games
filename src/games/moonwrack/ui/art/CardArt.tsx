@@ -4,7 +4,7 @@
 import type { JSX } from 'react';
 import { ESSENCES, cardOf } from '../../engine/data';
 import type { Card, Essence } from '../../engine/data';
-import { hashString } from '../../engine/rng';
+import { hashString } from 'gato-manoso-template/rng';
 import { Mark } from './Icon';
 import type { IconId } from './Icon';
 import { ICON_PATHS } from './iconPaths';

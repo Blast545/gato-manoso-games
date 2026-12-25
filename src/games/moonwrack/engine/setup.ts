@@ -3,7 +3,7 @@ import {
   SPARE_LANTERNS, START, WRECKERS,
 } from './data';
 import type { Card } from './data';
-import { nextInt, seedRng, shuffled } from './rng';
+import { nextInt, seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { GameConfig, GameState, Player, Purse } from './types';
 
 export const MIN_PLAYERS = 2;

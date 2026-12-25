@@ -4,7 +4,7 @@
 
 import { isWild } from './data';
 import { cloneState } from './actions';
-import { hashString, seedRng, shuffled } from './rng';
+import { hashString, seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { GameState } from './types';
 
 /** `viewer` is -1 for someone who only watches. */

@@ -6,7 +6,7 @@
 
 import { ALL_MARKERS } from './data';
 import type { MarkerId } from './data';
-import { hashString } from './rng';
+import { hashString } from 'gato-manoso-template/rng';
 import { cloneState } from './setup';
 import type { GameState } from './types';
 

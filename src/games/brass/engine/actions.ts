@@ -41,7 +41,7 @@ import {
   routeOf,
   spaceOf,
 } from './queries';
-import { shuffled } from './rng';
+import { shuffled } from 'gato-manoso-template/rng';
 import type { Action, FollowUp, GameState, Player, Step, Tile } from './types';
 
 export const CANAL_COST = 3;

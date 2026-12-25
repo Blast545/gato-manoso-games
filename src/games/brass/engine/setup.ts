@@ -13,7 +13,7 @@ import {
   TILES,
 } from './data';
 import type { CardId, Industry, MerchantTown } from './data';
-import { seedRng, shuffled } from './rng';
+import { seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { GameConfig, GameState, Player } from './types';
 
 export const MIN_PLAYERS = 2;

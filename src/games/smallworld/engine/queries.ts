@@ -4,7 +4,7 @@
 
 import type { MarkerId, PowerId, RelicId } from './data';
 import type { GameMap } from './maps';
-import { dieSuccessProbability } from './rng';
+import { dieSuccessProbability } from './die';
 import { getMap } from './setup';
 import type { ConquestBoosts, GameState, RegionState } from './types';
 

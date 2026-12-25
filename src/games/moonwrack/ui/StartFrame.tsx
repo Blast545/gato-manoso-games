@@ -1,7 +1,7 @@
 // The title over the drowned city, and the panel under it: the screens before a game.
 
 import type { JSX, ReactNode } from 'react';
-import { HomeLink } from '../../../shared/ui/HomeLink';
+import { HomeLink } from 'gato-manoso-template/ui/HomeLink';
 import { Cover, CoverTitle } from '../Cover';
 import { GOAL, SHORE } from '../engine/data';
 

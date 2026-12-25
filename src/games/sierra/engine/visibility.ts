@@ -2,7 +2,7 @@
 // bag. The result is a playable position with both in a fixed other order.
 
 import { cloneState } from './actions';
-import { hashString, seedRng, shuffled } from './rng';
+import { hashString, seedRng, shuffled } from 'gato-manoso-template/rng';
 import type { GameState } from './types';
 
 export function getVisibleState(state: GameState): GameState {

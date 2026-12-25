@@ -24,7 +24,8 @@ import {
 } from './queries';
 import type { ReachInfo } from './queries';
 import { computeTurnScore, getScores, totalScore } from './scoring';
-import { nextInt, rollReinforcementDie, shuffled } from './rng';
+import { nextInt, shuffled } from 'gato-manoso-template/rng';
+import { rollReinforcementDie } from './die';
 import type { Action, ComboSlot, ConquestBoosts, GameState, RegionState } from './types';
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // The title over the sorting room, and the panel under it: the screens before a game.
 
 import type { JSX, ReactNode } from 'react';
-import { HomeLink } from '../../../shared/ui/HomeLink';
+import { HomeLink } from 'gato-manoso-template/ui/HomeLink';
 import { Cover, CoverTitle } from '../Cover';
 import { CREW, TOOL_IDS } from '../engine/data';
 import { Portrait } from './art/Crew';

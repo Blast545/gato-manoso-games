@@ -5,7 +5,7 @@ import { POWER_HELP, POWERS, RACE_HELP, RACES } from '../engine/data';
 import type { PowerId, RaceId } from '../engine/data';
 import { activeRegionIds, declinedRegionIds } from '../engine/queries';
 import type { GameState } from '../engine/types';
-import type { SeatView } from '../../../shared/online/protocol';
+import type { SeatView } from 'gato-manoso-template/online/protocol';
 import { Creature } from './art/creatures';
 import { Icon } from './art/Icon';
 import { PLAYER_COLORS, PLAYER_TEXT } from './glyphs';

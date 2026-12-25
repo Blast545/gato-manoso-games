@@ -6,7 +6,7 @@
 import { PARCELS } from '../engine/data';
 import { getLegalActions } from '../engine/actions';
 import { deduce } from '../engine/deduce';
-import { nextInt, seedRng } from '../engine/rng';
+import { nextInt, seedRng } from 'gato-manoso-template/rng';
 import { getVisibleState } from '../engine/visibility';
 import { botChooser, playGame } from './selfplay';
 import type { Chooser } from './selfplay';

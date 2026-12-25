@@ -1,7 +1,7 @@
 {
   "name": "gato-manoso-games",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,9 +15,11 @@
     "test": "vitest run",
     "selfplay": "vitest run selfplay.test.ts",
     "e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e"
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e",
+    "games": "gato-games"
   },
   "dependencies": {
+    "gato-manoso-template": "https://codeload.github.com/blast545/gato-manoso-template/tar.gz/4da9e7fd93ffb32ff6eeb0c8d0c46faea9e08402",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

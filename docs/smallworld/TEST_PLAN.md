@@ -198,7 +198,7 @@ One scenario per power:
 - Dice, discoveries and passing the move clear the trail; "previous phase" leads
   to the last position of the phase before.
 
-## Online rooms (`src/shared/test/room.test.ts`)
+## Online rooms (`src/games/smallworld/test/room.test.ts`)
 - Whole games of 2 to 5 players with random moves chosen from what each device
   was sent; legal moves there equal the real ones, and the room survives being
   stored and restored throughout.

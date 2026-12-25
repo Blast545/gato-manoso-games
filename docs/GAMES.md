@@ -4,30 +4,36 @@ The site is one Cloudflare Worker with one page per game: the main page at `/`,
 Small World Underground at `/smallworld/`, and so on. A game is a folder of its
 own; the lobby, saving, bots' turns and undo are shared.
 
+The shared code is a package of its own, installed from
+[gato-manoso-template](https://github.com/blast545/gato-manoso-template).
+
 | Folder | Holds |
 | --- | --- |
-| `src/games/<id>/` | one game: `engine/`, `bots/`, `ui/`, `test/`, `rules.ts`, `main.tsx` |
-| `src/shared/` | the catalog, the lobby, the solo store, base styles |
-| `src/home/` | the main page |
-| `src/server/` | the Worker |
-| `<id>/index.html` | the game's page; Vite finds it by itself |
+| `src/games/<id>/` | one game: `info.ts`, `engine/`, `bots/`, `ui/`, `test/`, `rules.ts`, `main.tsx` |
+| `<id>/index.html` | the game's page; the build finds it by itself |
 | `public/<id>/`, `docs/<id>/` | its icons and manifest, its rules and rulings |
+| `src/catalog.ts`, `src/home/covers.ts`, `src/server/rules.ts` | the lists that name every game |
+| `src/home/main.tsx`, `src/server/worker.ts` | this site's main page and Worker, made from the shared ones |
 
-Games may import from `shared/`. `shared/` never imports a game; only
-`src/home/covers.ts` and `src/server/rules.ts` know them all.
+A game imports only its own files, `gato-manoso-template/…`, and installed packages.
 
 ## Add a game
 
-1. Write the engine, and describe it to the shared code as a `GameRules` object
-   (`src/shared/rules.ts`) in `src/games/<id>/rules.ts`. Positions are plain JSON.
-   `view` hides what a seat may not see and must never contain the seed.
-2. Fill in `GameUi` (`src/shared/ui/gameUi.ts`) and pass it to `GameApp` in
-   `src/games/<id>/main.tsx`. Import `shared/ui/base.css` first, then the game's
-   own styles, which set the colors by overriding its variables.
-3. Copy `smallworld/index.html` and `public/smallworld/` and adapt them.
-4. Register it: an entry in `GAMES` (`src/shared/catalog.ts`), its rules in
-   `src/server/rules.ts`, its cover in `src/home/covers.ts`, and its page in
-   `PAGES` in `public/sw.js` (raise `CACHE` there too). TypeScript asks for all
-   but the last.
+Either start here with `npm run games -- new <id> "<Title>"`, or bring over one that was made
+in a clone of the template with `npm run games -- take <folder> <id>`. Both fill in the three
+lists. The template's `docs/NEW-GAME.md` (also in `node_modules/gato-manoso-template/`) leads
+through the rest.
 
 Storage keys start with the game's name; Small World's start with `swu-`.
+
+## Change what the games share
+
+The shared code is changed in the template, not here. `package.json` names one commit of it, so
+nothing changes on this site until someone raises that:
+
+```bash
+npm install https://codeload.github.com/blast545/gato-manoso-template/tar.gz/<commit>
+```
+
+To try a change before it is merged there, run `npm pack` in a clone of the template and
+`npm install --no-save <the .tgz file>` here.

@@ -1,7 +1,7 @@
 // What stands in a town, what fits there, and what a link to it earns.
 
 import type { JSX } from 'react';
-import { Dialog } from '../../../shared/ui/Dialog';
+import { Dialog } from 'gato-manoso-template/ui/Dialog';
 import { INDUSTRY_NAMES, tileSpec } from '../engine/data';
 import { PLACE_NAMES, SPACES_AT, isFarm } from '../engine/map';
 import type { Place } from '../engine/map';

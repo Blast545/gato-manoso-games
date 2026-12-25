@@ -3,8 +3,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
-import { Dialog } from '../../../shared/ui/Dialog';
-import type { TableProps } from '../../../shared/ui/gameUi';
+import { Dialog } from 'gato-manoso-template/ui/Dialog';
+import { GameMenu } from 'gato-manoso-template/ui/GameMenu';
+import type { TableProps } from 'gato-manoso-template/ui/gameUi';
 import { getLegalActions, ordinal, runningOf, sealOn, someOf, whose } from '../engine/actions';
 import { COST, CREW, PARCELS, TOOLS, parcelOf } from '../engine/data';
 import type { ToolId } from '../engine/data';
@@ -22,7 +23,7 @@ import { Log, LogLine } from './Log';
 import { listed, nameOf, numberColor, playerColor, plural } from './looks';
 import { addToAlbum, pencilOn, setPencil } from './memory';
 import { Clock, Numbers } from './Status';
-import { useWide } from './useWide';
+import { useWide } from 'gato-manoso-template/ui/useWide';
 
 interface Place {
   box: number;
@@ -379,10 +380,15 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
   ];
 
   const menu = modal === 'menu' && (
-    <Dialog title={online ? 'Menu' : 'Paused'} onClose={() => setModal(null)}>
-      <button className="big primary" onClick={() => setModal(null)}>
-        <b>Back to the game</b>
-      </button>
+    <GameMenu
+      store={store}
+      players={state.config.players}
+      online={online}
+      onClose={() => setModal(null)}
+      onMenu={onMenu}
+      onExit={onExit}
+      game="parcel"
+    >
       <button
         className="big"
         onClick={() => {
@@ -394,39 +400,7 @@ export function Game({ store, online, onMenu, onExit, onShowRules }: TableProps<
         <b>Pencil marks are {pencil ? 'on' : 'off'}</b>
         <span>{pencil ? 'Tap to work out by yourself what each cog can be' : 'Tap to see which numbers each cog can still be'}</span>
       </button>
-      <button className="big" onClick={() => store.setSpeed(store.speed === 'fast' ? 'normal' : 'fast')}>
-        <b>Bots play {store.speed === 'fast' ? 'fast' : 'at normal speed'}</b>
-        <span>Tap to switch to {store.speed === 'fast' ? 'normal speed' : 'fast'}</span>
-      </button>
-      {online ? (
-        <>
-          {human < 0 && (
-            <button className="big" onClick={online.takeSeat}>
-              <b>Take a seat</b>
-              <span>Play for someone who is away</span>
-            </button>
-          )}
-          <button className="big" onClick={online.invite}>
-            <b>Share the link</b>
-            <span>To come back from another device, or to watch</span>
-          </button>
-          <button className="big" onClick={onMenu}>
-            <b>Leave the table</b>
-            <span>Your seat stays yours; the start screen brings you back</span>
-          </button>
-        </>
-      ) : (
-        <>
-          <button className="big" onClick={onMenu}>
-            <b>Save and leave</b>
-          </button>
-          <button className="big warn" onClick={onExit}>
-            <b>Abandon this parcel</b>
-            <span>It cannot be resumed</span>
-          </button>
-        </>
-      )}
-    </Dialog>
+    </GameMenu>
   );
 
   return (

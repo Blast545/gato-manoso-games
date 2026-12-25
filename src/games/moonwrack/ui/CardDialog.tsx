@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { Dialog } from '../../../shared/ui/Dialog';
+import { Dialog } from 'gato-manoso-template/ui/Dialog';
 import { cardOf } from '../engine/data';
 import { COMMON } from '../engine/data';
 import type { Common } from '../engine/data';

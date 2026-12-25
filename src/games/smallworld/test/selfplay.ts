@@ -7,8 +7,8 @@ import { applyAction, getLegalActions } from '../engine/actions';
 import { createInitialState } from '../engine/setup';
 import { getVisibleState } from '../engine/visibility';
 import { chooseAction } from '../bots/heuristic';
-import { nextInt, seedRng } from '../engine/rng';
-import type { RngState } from '../engine/rng';
+import { nextInt, seedRng } from 'gato-manoso-template/rng';
+import type { RngState } from 'gato-manoso-template/rng';
 import type { Action, GameConfig, GameState } from '../engine/types';
 import { checkInvariants } from './invariants';
 

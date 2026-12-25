@@ -7,7 +7,7 @@ import {
   amount, costFor, fits, harvestOf, inPlay, isUncovered, passivesOf, payment, pointsOf, sheltersOf,
   sizeOf, stormLoss, stormTargets, wakeable,
 } from './queries';
-import { shuffled } from './rng';
+import { shuffled } from 'gato-manoso-template/rng';
 import type { Action, GameState, Player } from './types';
 import { inWords } from './words';
 

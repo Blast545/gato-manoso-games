@@ -1,13 +1,16 @@
+// The shared online rooms with Small World, which uses all they offer, and with
+// rooms stored by earlier versions of the site.
+
 import { describe, expect, it } from 'vitest';
-import { applyAction, getLegalActions } from '../../games/smallworld/engine/actions';
-import { hashString, nextInt, seedRng } from '../../games/smallworld/engine/rng';
-import type { Action, GameState } from '../../games/smallworld/engine/types';
-import { rules } from '../../games/smallworld/rules';
-import type { SmallWorld } from '../../games/smallworld/rules';
-import { PROTOCOL, parseClientMessage, readCode } from '../online/protocol';
-import type { ClientMessage, GameView } from '../online/protocol';
-import { Refusal, Room } from '../online/room';
-import type { RoomContext, SavedRoom } from '../online/room';
+import { applyAction, getLegalActions } from '../engine/actions';
+import { hashString, nextInt, seedRng } from 'gato-manoso-template/rng';
+import type { Action, GameState } from '../engine/types';
+import { rules } from '../rules';
+import type { SmallWorld } from '../rules';
+import { PROTOCOL, parseClientMessage, readCode } from 'gato-manoso-template/online/protocol';
+import type { ClientMessage, GameView } from 'gato-manoso-template/online/protocol';
+import { Refusal, Room } from 'gato-manoso-template/online/room';
+import type { RoomContext, SavedRoom } from 'gato-manoso-template/online/room';
 
 /** A room with fake devices: `ids` are the connected people, in joining order. */
 class Party {
